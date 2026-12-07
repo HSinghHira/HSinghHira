@@ -1,0 +1,590 @@
+---
+// AsciiPortrait.astro: live ASCII render of the portrait density grid.
+// Hover: cells under the cursor repel, scramble and glow.
+// Click / tap: a shockwave recompiles the portrait into the next glyph style.
+import { PORTRAIT_COLS, PORTRAIT_ROWS } from "./portrait-data";
+---
+
+<figure class="ascii-window" data-ascii-root>
+  <div class="aw-bar">
+    <span class="aw-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="aw-title">~/hira/<b>portrait</b>.<span data-ascii-ext>txt</span></span>
+    <button class="aw-mode" type="button" data-ascii-mode>
+      <span class="aw-mode-key">mode</span>
+      <span data-ascii-mode-name>density</span>
+    </button>
+  </div>
+
+  <div class="aw-stage" data-ascii-stage>
+    <canvas
+      data-ascii-canvas
+      role="img"
+      aria-label="Animated ASCII portrait of Harman Singh Hira"
+    ></canvas>
+    <div class="aw-scan" aria-hidden="true"></div>
+    <span class="aw-corner tl" aria-hidden="true"></span>
+    <span class="aw-corner tr" aria-hidden="true"></span>
+    <span class="aw-corner bl" aria-hidden="true"></span>
+    <span class="aw-corner br" aria-hidden="true"></span>
+  </div>
+
+  <figcaption class="aw-status">
+    <span class="aw-status-l">
+      <span class="aw-led"></span>
+      <span data-ascii-dims>{PORTRAIT_COLS}×{PORTRAIT_ROWS}</span>
+      <span class="aw-sep">·</span>
+      <span data-ascii-fps>render</span>
+    </span>
+    <span class="aw-hint">hover to disturb · click to recompile</span>
+  </figcaption>
+</figure>
+
+<script>
+  import { PORTRAIT, PORTRAIT_COLS, PORTRAIT_ROWS } from "./portrait-data";
+
+  const LEVELS = "0123456789abcdefghijklmnopqrstuvwxyz";
+  const SCRAMBLE = "!<>-_\\/[]{}=+*^?#$%&01アイウエオカ";
+
+  interface Mode {
+    name: string;
+    ext: string;
+    glyphs: string;
+    pick: (d: number, x: number, y: number, t: number) => string;
+  }
+
+  const hash = (x: number, y: number) => {
+    let h = (x * 374761393 + y * 668265263) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+
+  const ramp = (chars: string) => (d: number) =>
+    chars[Math.min(chars.length - 1, Math.floor(d * chars.length))];
+
+  const RAIN = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾ7Z:.=*+";
+  const densityRamp = ramp(" .,:;-=+*#%@");
+  const blockRamp = ramp(" ·░▒▓█");
+  const SYNTAX = "{}[]()<>/\\;:=+*#$&";
+
+  const MODES: Mode[] = [
+    {
+      name: "density",
+      ext: "txt",
+      glyphs: " .,:;-=+*#%@",
+      pick: d => densityRamp(d),
+    },
+    {
+      name: "binary",
+      ext: "bin",
+      glyphs: ".01",
+      pick: (d, x, y, t) => {
+        if (d < 0.12) return ".";
+        const phase = Math.floor(t / 900 + hash(x, y) * 7);
+        return hash(x + phase, y) > 0.5 ? "1" : "0";
+      },
+    },
+    {
+      name: "syntax",
+      ext: "ts",
+      glyphs: "." + SYNTAX,
+      pick: (d, x, y, t) => {
+        if (d < 0.12) return ".";
+        const phase = Math.floor(t / 1400 + hash(y, x) * 11);
+        return SYNTAX[Math.floor(hash(x, y + phase) * SYNTAX.length)];
+      },
+    },
+    {
+      name: "blocks",
+      ext: "raw",
+      glyphs: " ·░▒▓█",
+      pick: d => blockRamp(d),
+    },
+    // Hidden 5th mode, unlocked by typing "hira" or the ⌘K easter egg:
+    // falling streaks of glyphs, masked by the portrait.
+    {
+      name: "rain",
+      ext: "neo",
+      glyphs: RAIN,
+      pick: (_d, x, y, t) => {
+        const period = 30;
+        const speed = 0.008 + hash(x, 7) * 0.012;            // rows per ms
+        const head = (t * speed + hash(x, 3) * period) % period;
+        const behind = (head - (y % period) + period) % period;
+        if (behind > 13) return " ";
+        return RAIN[Math.floor(hash(x, y + Math.floor(t / 110)) * RAIN.length)];
+      },
+    },
+  ];
+  const BASE_MODES = 4; // modes reachable by clicking before the easter egg
+
+  const ALL_GLYPHS = Array.from(
+    new Set([...MODES.map(m => m.glyphs).join(""), ...SCRAMBLE, "·"])
+  ).filter(g => g !== " ");
+
+  type Ripple = { x: number; y: number; t0: number; mode: number };
+
+  function mount(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>("[data-ascii-stage]")!;
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-ascii-canvas]")!;
+    const modeBtn = root.querySelector<HTMLButtonElement>("[data-ascii-mode]")!;
+    const modeName = root.querySelector<HTMLElement>("[data-ascii-mode-name]")!;
+    const extEl = root.querySelector<HTMLElement>("[data-ascii-ext]")!;
+    const dimsEl = root.querySelector<HTMLElement>("[data-ascii-dims]")!;
+    const fpsEl = root.querySelector<HTMLElement>("[data-ascii-fps]")!;
+    const ctx = canvas.getContext("2d")!;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Grid state (rebuilt on resize)
+    let cols = 0, rows = 0, cw = 0, ch = 0, dpr = 1;
+    let dens = new Float32Array(0); // -1 = background
+    let ox = new Float32Array(0), oy = new Float32Array(0);
+    let vx = new Float32Array(0), vy = new Float32Array(0);
+    let heat = new Float32Array(0);
+    let reveal = new Float32Array(0);
+    let cellMode = new Uint8Array(0);
+
+    // Glyph atlas: one row per tint (0 = ink, 1 = accent, 2 = dim)
+    const atlas = document.createElement("canvas");
+    const actx = atlas.getContext("2d")!;
+    const glyphIndex = new Map<string, number>();
+
+    let mode = 0;
+    let ripples: Ripple[] = [];
+    let pointer = { x: -9999, y: -9999, inside: false };
+    let start = performance.now();
+    let raf = 0;
+    let visible = false;
+    let introStarted = false;
+    let visCheck = 0;
+    let glitchRow = -1, glitchUntil = 0, nextGlitch = start + 2500;
+    let frames = 0, fpsT = start;
+    // Dark theme: glyph brightness follows image luminance (light skin = bright).
+    // Light theme: glyphs are ink, so dense = dark.
+    let invert = true;
+
+    const css = (name: string) =>
+      getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    function buildAtlas() {
+      const font = `500 ${Math.round(ch * 0.78)}px "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+      atlas.width = Math.ceil(cw) * ALL_GLYPHS.length;
+      atlas.height = Math.ceil(ch) * 3;
+      actx.clearRect(0, 0, atlas.width, atlas.height);
+      actx.font = font;
+      actx.textAlign = "center";
+      actx.textBaseline = "middle";
+      invert = document.documentElement.getAttribute("data-theme") !== "light";
+      const tints = [css("--text") || "#eee", css("--accent") || "#c5f04a", css("--text-3") || "#555"];
+      tints.forEach((tint, row) => {
+        actx.fillStyle = tint;
+        ALL_GLYPHS.forEach((g, i) => {
+          glyphIndex.set(g, i);
+          actx.fillText(g, i * Math.ceil(cw) + cw / 2, row * Math.ceil(ch) + ch / 2 + ch * 0.04);
+        });
+      });
+    }
+
+    function layout() {
+      const w = stage.clientWidth;
+      if (!w) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cols = Math.max(44, Math.min(PORTRAIT_COLS, Math.floor(w / 4.4)));
+      rows = Math.round((cols * PORTRAIT_ROWS) / PORTRAIT_COLS);
+      const cssCw = w / cols;
+      const cssH = rows * cssCw * 2;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${cssH}px`;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      cw = canvas.width / cols;
+      ch = canvas.height / rows;
+
+      // Resample the source density grid down to the current column count
+      const n = cols * rows;
+      dens = new Float32Array(n);
+      for (let y = 0; y < rows; y++) {
+        const sy0 = Math.floor((y * PORTRAIT_ROWS) / rows);
+        const sy1 = Math.max(sy0 + 1, Math.floor(((y + 1) * PORTRAIT_ROWS) / rows));
+        for (let x = 0; x < cols; x++) {
+          const sx0 = Math.floor((x * PORTRAIT_COLS) / cols);
+          const sx1 = Math.max(sx0 + 1, Math.floor(((x + 1) * PORTRAIT_COLS) / cols));
+          let sum = 0, ink = 0, bg = 0;
+          for (let sy = sy0; sy < sy1; sy++) {
+            const line = PORTRAIT[sy];
+            for (let sx = sx0; sx < sx1; sx++) {
+              const c = line[sx];
+              if (c === " " || c === undefined) bg++;
+              else { sum += LEVELS.indexOf(c) / 35; ink++; }
+            }
+          }
+          dens[y * cols + x] = ink > bg ? sum / ink : -1;
+        }
+      }
+      ox = new Float32Array(n); oy = new Float32Array(n);
+      vx = new Float32Array(n); vy = new Float32Array(n);
+      heat = new Float32Array(n);
+      cellMode = new Uint8Array(n).fill(mode);
+      reveal = new Float32Array(n);
+      for (let y = 0; y < rows; y++)
+        for (let x = 0; x < cols; x++)
+          reveal[y * cols + x] = reduced ? 0 : (y / rows) * 1100 + hash(x, y) * 700;
+
+      dimsEl.textContent = `${cols}×${rows}`;
+      buildAtlas();
+      if (introStarted) draw(performance.now());
+    }
+
+    function blit(g: string, tint: number, x: number, y: number, alpha: number) {
+      const i = glyphIndex.get(g);
+      if (i === undefined) return;
+      const aw = Math.ceil(cw), ah = Math.ceil(ch);
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(atlas, i * aw, tint * ah, aw, ah, x, y, aw, ah);
+    }
+
+    function draw(now: number) {
+      const t = now - start;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const px = pointer.x * dpr, py = pointer.y * dpr;
+      const R = cw * 13;
+      const speed = cw * 0.11; // ripple front speed in device px / ms
+      let activity = 0;
+
+      // Ambient glitch: one row tears sideways every few seconds
+      if (!reduced && now > nextGlitch) {
+        glitchRow = Math.floor(Math.random() * rows);
+        glitchUntil = now + 140;
+        nextGlitch = now + 2600 + Math.random() * 4000;
+      }
+      const glitching = now < glitchUntil;
+
+      ripples = ripples.filter(r => (now - r.t0) * speed < Math.hypot(canvas.width, canvas.height) + cw * 6);
+
+      for (let y = 0; y < rows; y++) {
+        const tear = glitching && Math.abs(y - glitchRow) < 2 ? (hash(y, Math.floor(now / 40)) - 0.5) * cw * 6 : 0;
+        for (let x = 0; x < cols; x++) {
+          const i = y * cols + x;
+          const raw = dens[i];
+          const d = raw < 0 ? -1 : Math.max(0.1, invert ? 1 - raw : raw);
+          const cx = x * cw, cy = y * ch;
+
+          if (d < 0) {
+            // faint background lattice
+            if (x % 4 === 0 && y % 3 === 0) blit("·", 2, cx, cy, 0.35);
+            continue;
+          }
+
+          // Hover lens: repel + heat
+          if (!reduced && pointer.inside) {
+            const dx = cx + cw / 2 - px, dy = cy + ch / 2 - py;
+            const dist = Math.hypot(dx, dy);
+            if (dist < R) {
+              const f = 1 - dist / R;
+              heat[i] = Math.max(heat[i], f * f);
+              const push = f * f * cw * 2.6;
+              const inv = dist > 0.001 ? 1 / dist : 0;
+              vx[i] += (dx * inv * push - ox[i]) * 0.08;
+              vy[i] += (dy * inv * push - oy[i]) * 0.08;
+            }
+          }
+
+          // Ripples: switch this cell's mode once the front passes
+          for (const r of ripples) {
+            const front = (now - r.t0) * speed;
+            const dist = Math.hypot(cx - r.x, cy - r.y);
+            const band = Math.abs(dist - front);
+            if (dist < front) cellMode[i] = r.mode;
+            if (band < cw * 5) {
+              heat[i] = Math.max(heat[i], 1 - band / (cw * 5));
+              if (!reduced) {
+                const k = (1 - band / (cw * 5)) * cw * 0.35;
+                const inv = dist > 0.001 ? 1 / dist : 0;
+                vx[i] += (cx - r.x) * inv * k;
+                vy[i] += (cy - r.y) * inv * k;
+              }
+            }
+          }
+
+          // Spring back to rest
+          vx[i] += -ox[i] * 0.06; vy[i] += -oy[i] * 0.06;
+          vx[i] *= 0.82; vy[i] *= 0.82;
+          ox[i] += vx[i]; oy[i] += vy[i];
+          heat[i] *= 0.93;
+          if (heat[i] < 0.004) heat[i] = 0;
+
+          const h = heat[i];
+          activity += h + Math.abs(vx[i]) + Math.abs(vy[i]);
+
+          const revealed = t > reveal[i];
+          let g: string;
+          let tint = 0;
+          let alpha = 0.1 + 0.9 * Math.pow(d, 1.35);
+
+          if (!revealed) {
+            if (t < reveal[i] - 260) continue;
+            g = SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)];
+            tint = 1; alpha = 0.9;
+            activity += 1;
+          } else if (h > 0.08 && Math.random() < h * 0.85) {
+            g = SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)];
+            tint = 1; alpha = Math.min(1, 0.45 + h);
+          } else {
+            g = MODES[cellMode[i]].pick(d, x, y, t);
+            if (g === " ") continue;
+            if (h > 0.3) { tint = 1; alpha = Math.min(1, alpha + h * 0.4); }
+          }
+
+          blit(g, tint, cx + ox[i] + tear, cy + oy[i], alpha);
+        }
+      }
+      ctx.globalAlpha = 1;
+      return activity;
+    }
+
+    const animatedMode = () => ["binary", "syntax"].includes(MODES[mode].name);
+    const fastMode = () => MODES[mode].name === "rain";
+    let lastIdleDraw = 0;
+    let settling = false;
+
+    function loop(now: number) {
+      raf = requestAnimationFrame(loop);
+      // Cheap on-screen check every ~10 frames (no IntersectionObserver lag)
+      if (++visCheck % 10 === 1) {
+        const r = root.getBoundingClientRect();
+        visible = r.bottom > 0 && r.top < window.innerHeight;
+      }
+      if (!visible || document.hidden || !cols) return;
+      if (!introStarted) {
+        // Run the decode-in the first time the portrait is actually seen
+        introStarted = true;
+        start = now;
+      }
+      const intro = now - start < 2400;
+      const busy = intro || pointer.inside || ripples.length > 0 || now < glitchUntil + 400 || fastMode();
+      // Idle: animated modes tick slowly, static modes skip frames entirely
+      if (!busy && !settling) {
+        if (now - lastIdleDraw < (animatedMode() ? 120 : 400)) return;
+        lastIdleDraw = now;
+      }
+      const activity = draw(now);
+      settling = activity > 0.5;
+      frames++;
+      if (now - fpsT > 1000) {
+        fpsEl.textContent = busy || settling ? `${frames} fps` : "idle";
+        frames = 0; fpsT = now;
+      }
+    }
+
+    function setMode(next: number, x: number, y: number) {
+      mode = next;
+      modeName.textContent = MODES[mode].name;
+      extEl.textContent = MODES[mode].ext;
+      root.dataset.mode = MODES[mode].name;
+      if (reduced) {
+        cellMode.fill(mode);
+        draw(performance.now());
+      } else {
+        ripples.push({ x: x * dpr, y: y * dpr, t0: performance.now(), mode });
+      }
+    }
+
+    const local = (e: PointerEvent | MouseEvent) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      const p = local(e);
+      pointer = { ...p, inside: true };
+    };
+    const onLeave = () => { pointer.inside = false; };
+    const onClick = (e: MouseEvent) => {
+      const p = local(e);
+      setMode((mode + 1) % modeCount(), p.x, p.y);
+    };
+    const onModeBtn = () => {
+      setMode((mode + 1) % modeCount(), canvas.clientWidth / 2, canvas.clientHeight / 2);
+    };
+
+    // Easter egg: glitch burst, then switch into the hidden rain mode
+    let unlocked = sessionStorage.getItem("hira-matrix") === "1";
+    const modeCount = () => (unlocked ? MODES.length : BASE_MODES);
+    const hintEl = root.querySelector<HTMLElement>(".aw-hint");
+    const onMatrix = () => {
+      unlocked = true;
+      heat.fill(1);
+      glitchRow = Math.floor(rows / 2);
+      glitchUntil = performance.now() + 600;
+      if (hintEl) hintEl.textContent = "rain mode unlocked ▸ wake up, neo";
+      setTimeout(() => setMode(MODES.length - 1, canvas.clientWidth / 2, canvas.clientHeight / 2), 450);
+    };
+    window.addEventListener("hira:matrix", onMatrix);
+    if (unlocked && hintEl) hintEl.textContent = "5 modes unlocked · click to recompile";
+
+    stage.addEventListener("pointermove", onMove);
+    stage.addEventListener("pointerdown", onMove);
+    stage.addEventListener("pointerleave", onLeave);
+    stage.addEventListener("pointercancel", onLeave);
+    stage.addEventListener("click", onClick);
+    modeBtn.addEventListener("click", onModeBtn);
+
+    const ro = new ResizeObserver(() => layout());
+    ro.observe(stage);
+
+
+    // Rebuild glyph tints when the theme flips
+    const mo = new MutationObserver(() => { buildAtlas(); if (introStarted) draw(performance.now()); });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    document.fonts?.ready.then(() => { if (cols) { buildAtlas(); if (introStarted) draw(performance.now()); } });
+
+    layout();
+    start = performance.now();
+    raf = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect(); mo.disconnect();
+      stage.removeEventListener("pointermove", onMove);
+      stage.removeEventListener("pointerdown", onMove);
+      stage.removeEventListener("pointerleave", onLeave);
+      stage.removeEventListener("pointercancel", onLeave);
+      stage.removeEventListener("click", onClick);
+      modeBtn.removeEventListener("click", onModeBtn);
+      window.removeEventListener("hira:matrix", onMatrix);
+    };
+  }
+
+  let cleanups: Array<() => void> = [];
+
+  function init() {
+    cleanups.forEach(fn => fn());
+    cleanups = [];
+    document
+      .querySelectorAll<HTMLElement>("[data-ascii-root]")
+      .forEach(root => cleanups.push(mount(root)));
+  }
+
+  document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", () => {
+    cleanups.forEach(fn => fn());
+    cleanups = [];
+  });
+</script>
+
+<style>
+  .ascii-window {
+    position: relative;
+    container-type: inline-size;
+    margin: 0;
+    border: 1px solid var(--border-hover);
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 80% at 50% 0%, var(--accent-dim2), transparent 60%),
+      color-mix(in srgb, var(--bg-2) 80%, transparent);
+    backdrop-filter: blur(14px);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent) inset,
+      0 30px 80px -30px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    font-family: var(--font-mono);
+  }
+
+  .aw-bar,
+  .aw-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+  .aw-bar { border-bottom: 1px solid var(--border); }
+  .aw-status { border-top: 1px solid var(--border); }
+
+  .aw-dots { display: flex; gap: 6px; }
+  .aw-dots i {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--bg-4);
+    border: 1px solid var(--border-hover);
+  }
+  .aw-dots i:first-child { background: var(--accent); border-color: transparent; }
+
+  .aw-title { color: var(--text-2); flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aw-title b { color: var(--text); font-weight: 500; }
+  .aw-title [data-ascii-ext] { color: var(--accent); }
+
+  .aw-mode {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font: inherit; font-size: 0.68rem;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .aw-mode:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .aw-mode-key { color: var(--text-3); }
+
+  .aw-stage {
+    position: relative;
+    padding: 0;
+    cursor: crosshair;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .aw-stage canvas { display: block; width: 100%; }
+
+  .aw-scan {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb, var(--accent) 7%, transparent) 50%,
+      transparent 100%
+    );
+    height: 18%;
+    animation: aw-scan 5.5s linear infinite;
+    mix-blend-mode: screen;
+  }
+  [data-theme="light"] .aw-scan { mix-blend-mode: multiply; }
+
+  @keyframes aw-scan {
+    from { transform: translateY(-100%); }
+    to   { transform: translateY(560%); }
+  }
+
+  .aw-corner {
+    position: absolute; width: 14px; height: 14px;
+    border: 1px solid var(--accent); opacity: 0.55; pointer-events: none;
+  }
+  .aw-corner.tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; }
+  .aw-corner.tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; }
+  .aw-corner.bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; }
+  .aw-corner.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+
+  .aw-status-l { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .aw-led {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .aw-sep { opacity: 0.5; }
+  .aw-hint { white-space: nowrap; }
+
+  @container (max-width: 440px) {
+    .aw-hint { display: none; }
+    .aw-mode-key { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aw-scan, .aw-led { animation: none; }
+  }
+</style>

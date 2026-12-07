@@ -88,3 +88,4 @@ jspm_packages/
 .codeboarding
 package-lock.json
 .reference
+.example/

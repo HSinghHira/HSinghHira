@@ -3,147 +3,66 @@ import Layout from "@/layouts/Layout.astro";
 import PageContainer from "@/components/PageContainer.astro";
 import { getCollection, render } from "astro:content";
 import SocialShare from "@/components/SocialShare.astro";
+import ArticleHeader from "@/components/Article/ArticleHeader.astro";
+import ArticleToc from "@/components/Article/ArticleToc.astro";
+import ReadingProgress from "@/components/Article/ReadingProgress.astro";
+import PrevNext from "@/components/Article/PrevNext.astro";
 
 export async function getStaticPaths() {
   const stories = await getCollection("stories");
-  return stories.map((story) => ({
-    params: { slug: story.id },
-    props: { story },
-  }));
+  const when = (s: (typeof stories)[number]) => (s.data.pubDatetime || s.data.date || new Date(0)).valueOf();
+  const sorted = [...stories].sort((a, b) => when(b) - when(a));
+  return sorted.map((story, i) => {
+    const newer = sorted[i - 1];
+    const older = sorted[i + 1];
+    return {
+      params: { slug: story.id },
+      props: {
+        story,
+        prev: older && { title: older.data.title, href: `/stories/${older.id}` },
+        next: newer && { title: newer.data.title, href: `/stories/${newer.id}` },
+      },
+    };
+  });
 }
 
-const { story } = Astro.props;
+const { story, prev, next } = Astro.props;
 const { title, excerpt, date, pubDatetime, modDatetime, readTime, category, tags } = story.data;
-const { Content } = await render(story);
+const { Content, headings } = await render(story);
 const currentUrl = Astro.url.href;
 
-const formatDate = (date: Date) => {
-  return new Date(date).toLocaleString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const iso = (d: Date) => new Date(d).toISOString().slice(0, 10);
+const publishDate = pubDatetime || date;
 
-const publishDate = pubDatetime || date || new Date();
-const formattedDate = formatDate(publishDate);
+const meta = [
+  ...(publishDate ? [{ k: "published", v: iso(publishDate) }] : []),
+  ...(modDatetime ? [{ k: "updated", v: iso(modDatetime) }] : []),
+  ...(readTime ? [{ k: "read", v: readTime }] : []),
+];
 ---
 
 <Layout title={`${title} | Life Stories`} schemaType="post">
-  <PageContainer>
-    <a href="/stories" class="project-back">← Back to life stories</a>
-    
-    <header class="story-header">
-      <div class="story-meta">
-        {category && <span class="story-category">{category}</span>}
-        <span class="story-date">{formattedDate}</span>
-        {readTime && <span class="story-readtime">• {readTime}</span>}
-      </div>
-      
-      <h1 class="story-title">{title}</h1>
-      
-      <div class="story-tags">
-        {tags && (tags as string[]).map((tag: string) => (
-          <span class="story-tag">#{tag}</span>
-        ))}
-      </div>
+  <ReadingProgress />
+  <PageContainer maxWidth="820px">
+    <ArticleHeader
+      back={{ href: "/stories", label: "back to life stories" }}
+      file={`life/${story.id}.log`}
+      title={title}
+      description={excerpt}
+      category={category}
+      tags={tags as string[]}
+      meta={meta}
+      transitionName={`story-${story.id}`}
+    />
 
-      {excerpt && <p class="story-excerpt">{excerpt}</p>}
-      {modDatetime && <div class="story-updated">Last updated: {formatDate(modDatetime)}</div>}
-    </header>
+    <ArticleToc headings={headings} />
 
     <div class="story-content post-content">
       <Content />
     </div>
 
+    <PrevNext prev={prev} next={next} />
+
     <SocialShare title={title} url={currentUrl} />
   </PageContainer>
 </Layout>
-
-<style>
-  .project-back {
-    display: inline-block;
-    margin-bottom: 2rem;
-    color: var(--text-3);
-    text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    transition: 0.2s;
-  }
-
-  .project-back:hover {
-    color: var(--accent);
-    transform: translateX(-4px);
-  }
-
-  .story-header {
-    margin-bottom: 3rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .story-meta {
-    margin-bottom: 1.5rem;
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    color: var(--text-3);
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .story-category {
-    background: var(--accent-dim);
-    color: var(--accent);
-    padding: 0.2rem 0.6rem;
-    border-radius: 100px;
-  }
-
-  .story-title {
-    font-family: var(--font-display);
-    font-size: clamp(2rem, 5vw, 2.5rem);
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    margin-bottom: 1.5rem;
-  }
-
-  .story-tags {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.5rem;
-  }
-
-  .story-tag {
-    font-size: 0.75rem;
-    color: var(--text-3);
-    background: var(--bg-2);
-    padding: 0.1rem 0.5rem;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-  }
-
-  .story-excerpt {
-    font-size: 1.2rem;
-    color: var(--text-2);
-    line-height: 1.6;
-    max-width: 800px;
-  }
-
-  .story-updated {
-    margin-top: 1rem;
-    font-size: 0.75rem;
-    color: var(--text-3);
-    font-style: italic;
-  }
-
-  .story-content {
-    margin-top: 3rem;
-  }
-</style>
-
-

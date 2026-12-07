@@ -1,38 +1,66 @@
 ---
+import AsciiPortrait from "./AsciiPortrait.astro";
 ---
 <section class="hero" id="home">
   <div class="hero-grid"></div>
   <div class="hero-glow"></div>
   <div class="hero-glow2"></div>
-  <div class="hero-inner">
-    <div class="hero-status reveal">
-      <span class="status-dot"></span>
-      Based in Aotearoa (New Zealand)
+
+  <div class="hero-inner hero-split">
+    <div class="hero-copy">
+      <div class="hero-status reveal">
+        <span class="status-dot"></span>
+        online · Aotearoa (NZ)
+        <span class="hero-clock" data-nz-clock>--:--:--</span>
+      </div>
+
+      <p class="hero-prompt reveal">
+        <span class="p-user">hira@aotearoa</span><span class="p-path">:~</span><span class="p-sym">$</span>
+        whoami<span class="caret" aria-hidden="true"></span>
+      </p>
+
+      <h1 class="reveal-delay-1 hero-name reveal">
+        Harman<br /><span class="accent">Singh Hira</span>
+      </h1>
+
+      <p class="reveal-delay-2 hero-tagline reveal">
+        Creator, Tech Enthusiast, and Father. Building things that may
+        matter — one weird idea at a time.
+      </p>
+
+      <p class="reveal-delay-2 hero-typed reveal" aria-live="off">
+        <span class="ht-key">currently_building</span><span class="ht-op">=</span><span class="ht-str">"<span data-typed>weird little tools</span>"</span>
+      </p>
+
+      <div class="reveal-delay-3 hero-actions reveal">
+        <a class="btn btn-primary" href="/portfolio"
+          >See my Work <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"><path d="M2 7h10M8 3l4 4-4 4"></path></svg
+          ></a
+        >
+        <a class="btn btn-ghost" href="/posts">Read Blog</a>
+        <a class="btn btn-ghost" href="/contact">Say Kia Ora!</a>
+      </div>
+
+      <dl class="reveal-delay-3 hero-meta reveal">
+        <div><dt>role</dt><dd>creator / dev / dad</dd></div>
+        <div><dt>since</dt><dd>2009</dd></div>
+        <div><dt>stack</dt><dd>ts · astro · tailwind</dd></div>
+      </dl>
     </div>
-    <h1 class="reveal-delay-1 hero-name reveal">
-      Harman<br /><span class="accent">Singh Hira</span>
-    </h1>
-    <p class="reveal-delay-2 hero-tagline reveal">
-      Creator, Tech Enthusiast, and Father.<br />Building things that may
-      matter — one weird idea at a time.
-    </p>
-    <div class="reveal-delay-3 hero-actions reveal">
-      <a class="btn btn-primary" href="/portfolio"
-        >See my Work <svg
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"><path d="M2 7h10M8 3l4 4-4 4"></path></svg
-        ></a
-      >
-      <a class="btn btn-ghost" href="/posts">Read Blog</a>
-      <a class="btn btn-ghost" href="/contact">Say Kia Ora!</a>
+
+    <div class="hero-visual reveal-delay-2 reveal">
+      <AsciiPortrait />
     </div>
   </div>
+
   <div
     class="reveal-delay-3 hero-scroll reveal"
     onclick="document.getElementById('home-about').scrollIntoView({behavior:'smooth'})"
@@ -41,6 +69,51 @@
   </div>
 </section>
 
-<style>
-  /* HERO section specific styles if any, or keep them in global.css */
-</style>
+<script>
+  let timer = 0;
+  function startClock() {
+    clearInterval(timer);
+    const el = document.querySelector<HTMLElement>("[data-nz-clock]");
+    if (!el) return;
+    const fmt = new Intl.DateTimeFormat("en-NZ", {
+      timeZone: "Pacific/Auckland",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const tick = () => { el.textContent = `NZT ${fmt.format(new Date())}`; };
+    tick();
+    timer = window.setInterval(tick, 1000);
+  }
+  document.addEventListener("astro:page-load", startClock);
+
+  // Typewriter cycling through what I'm into right now
+  const WORDS = [
+    "weird little tools",
+    "browser extensions",
+    "iOS shortcuts",
+    "this website",
+    "better dad jokes",
+    "self-hosted apps",
+  ];
+  let typeTimer = 0;
+  function startTyped() {
+    clearTimeout(typeTimer);
+    const el = document.querySelector<HTMLElement>("[data-typed]");
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let w = 0, i = WORDS[0].length, deleting = true;
+    const step = () => {
+      if (!el.isConnected) return;
+      const word = WORDS[w];
+      i += deleting ? -1 : 1;
+      el.textContent = word.slice(0, i);
+      let delay = deleting ? 35 : 70;
+      if (!deleting && i === word.length) { deleting = true; delay = 2200; }
+      else if (deleting && i === 0) { deleting = false; w = (w + 1) % WORDS.length; delay = 300; }
+      typeTimer = window.setTimeout(step, delay);
+    };
+    typeTimer = window.setTimeout(step, 2600);
+  }
+  document.addEventListener("astro:page-load", startTyped);
+</script>

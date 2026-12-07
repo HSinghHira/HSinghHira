@@ -4,7 +4,7 @@ description: >-
   Discover Create Minecraft Server: Free, open-source tools to easily create,
   manage, and optimize your Minecraft server. All offline, private, and
   community-driven!
-image: https://me.hsinghhira.me//images/create-minecraft-server-online-tools-for-admins.png
+image: /images/create-minecraft-server-online-tools-for-admins.png
 tags:
   - Minecraft
 technologies:

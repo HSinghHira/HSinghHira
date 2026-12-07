@@ -39,7 +39,7 @@ const catClassMap: Record<string, string> = {
 const catClass = catClassMap[category?.toLowerCase() || ''] || 'cat-tech';
 ---
 
-<a href={`${basePath}/${slug}`} class={`post-card ${featured ? 'featured' : ''}`} data-category={category?.toLowerCase() || 'tech'}>
+<a href={`${basePath}/${slug}`} class={`post-card spotlight ${featured ? 'featured' : ''}`} data-category={category?.toLowerCase() || 'tech'}>
   <div class="post-card-inner">
     <div class="post-card-num">{displayNum}</div>
     <div class="post-card-text">
@@ -49,7 +49,7 @@ const catClass = catClassMap[category?.toLowerCase() || ''] || 'cat-tech';
         {readTime && <span class="post-read"><Icon name="mdi:clock-outline" style="width: 0.9rem; height: 0.9rem; display: inline; vertical-align: middle; margin-right: 0.2rem; opacity: 0.6;" />{readTime}</span>}
       </div>
       {featured && <div class="post-featured-flag">★ Featured</div>}
-      <h3 class="post-title">{title}</h3>
+      <h3 class="post-title" transition:name={`${basePath === '/stories' ? 'story' : 'post'}-${slug}`}>{title}</h3>
       {tags.length > 0 && (
         <div class="post-tags" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem; margin-top:-0.5rem;">
           {tags.map(tag => (
@@ -59,5 +59,6 @@ const catClass = catClassMap[category?.toLowerCase() || ''] || 'cat-tech';
       )}
       <p class="post-excerpt">{excerpt}</p>
     </div>
+    <span class="post-arrow" aria-hidden="true"><Icon name="mdi:arrow-top-right" /></span>
   </div>
 </a>

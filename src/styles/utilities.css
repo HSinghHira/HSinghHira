@@ -70,3 +70,57 @@
     transform: scale(1.15);
   }
 }
+
+/* ── CURSOR SPOTLIGHT ───────────────────────────────────── */
+/* Any .spotlight element gets a soft accent glow that follows
+   the pointer. --mx / --my are set by a tiny delegated
+   listener in Layout.astro.                               */
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::after {
+  content       : '';
+  position      : absolute;
+  inset         : 0;
+  border-radius : inherit;
+  pointer-events: none;
+  opacity       : 0;
+  transition    : opacity 0.3s;
+  background    : radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%),
+                    color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%);
+  z-index       : 1;
+}
+.spotlight:hover::after { opacity: 1; }
+
+
+/* ── HOME SECTION HEAD ──────────────────────────────────── */
+.home-head {
+  display        : flex;
+  align-items    : flex-end;
+  justify-content: space-between;
+  gap            : 1.5rem;
+  margin-bottom  : 2rem;
+  flex-wrap      : wrap;
+}
+.home-head .h2-display { margin-bottom: 0; }
+.h2-display .accent { color: var(--accent); }
+.home-head-link {
+  font-family    : var(--font-mono);
+  font-size      : 0.8rem;
+  color          : var(--text-2);
+  text-decoration: none;
+  padding        : 0.5rem 0.9rem;
+  border         : 1px solid var(--border-hover);
+  border-radius  : 99px;
+  transition     : 0.25s;
+  white-space    : nowrap;
+}
+.home-head-link:hover { color: var(--accent-ink); background: var(--accent); border-color: transparent; }
+
+
+/* ── HOMEPAGE VERTICAL RHYTHM ───────────────────────────── */
+/* Neighbouring sections each add their own padding, so the
+   default section padding doubles up between them. Halve it
+   on the homepage for one even gap between blocks.        */
+[data-layout="index"] > section:not(.hero) {
+  padding-top   : clamp(2rem, 3.5vw, 3rem);
+  padding-bottom: clamp(2rem, 3.5vw, 3rem);
+}

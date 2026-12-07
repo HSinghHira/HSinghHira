@@ -28,8 +28,9 @@ const filters = categories.map(cat => ({
     <PageHeader 
       comment="// life.log — things that actually matter"
       label="Life Stories"
-      title="Beyond the code"
+      title="Beyond the <span>code</span>"
       subtitle="Because there's more to life than the terminal. Being an immigrant, a dad, and figuring things out in Aotearoa."
+      stats={[{ k: "stories", v: sortedStories.length }]}
     />
 
     <FilterBar filters={filters} targetSelector=".post-card" />

@@ -1,0 +1,401 @@
+---
+// ⌘K / Ctrl+K command palette: jump to any page, post, story or
+// project, run a few actions, and (on the built site) full-text search
+// through the Pagefind index that `bun run build` generates.
+import { getCollection } from "astro:content";
+
+const [posts, stories, projects] = await Promise.all([
+  getCollection("blog", ({ data }) => data.draft !== true),
+  getCollection("stories"),
+  getCollection("portfolio", ({ data }) => !data.draft),
+]);
+
+type Item = { t: string; h: string; g: string; k?: string };
+
+const items: Item[] = [
+  { t: "Home", h: "/", g: "pages", k: "index start" },
+  { t: "About me", h: "/about", g: "pages", k: "bio story" },
+  { t: "Portfolio", h: "/portfolio", g: "pages", k: "projects work" },
+  { t: "Journey", h: "/journey", g: "pages", k: "timeline history" },
+  { t: "Blog", h: "/posts", g: "pages", k: "posts articles writing" },
+  { t: "Life Stories", h: "/stories", g: "pages", k: "life personal" },
+  { t: "Contact", h: "/contact", g: "pages", k: "email message hello kia ora" },
+  ...posts
+    .sort((a, b) => b.data.pubDatetime.valueOf() - a.data.pubDatetime.valueOf())
+    .map(p => ({ t: p.data.title, h: `/posts/${p.id}`, g: "posts", k: (p.data.tags || []).join(" ") })),
+  ...stories.map(s => ({ t: s.data.title, h: `/stories/${s.id}`, g: "stories", k: (s.data.tags || []).join(" ") })),
+  ...projects.map(p => ({ t: p.data.title, h: `/portfolio/${p.id}`, g: "projects", k: (p.data.tags || []).join(" ") })),
+];
+---
+
+<div class="cmdk" data-cmdk hidden>
+  <div class="cmdk-backdrop" data-cmdk-close></div>
+  <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmdk-input-row">
+      <span class="cmdk-prompt" aria-hidden="true">❯</span>
+      <input
+        data-cmdk-input
+        type="text"
+        placeholder="Jump to a page, post or project… (try 'theme')"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="cmdk-list"
+      />
+      <kbd>esc</kbd>
+    </div>
+    <ul id="cmdk-list" class="cmdk-list" role="listbox" data-cmdk-list></ul>
+    <div class="cmdk-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> open</span>
+      <span class="cmdk-foot-r" data-cmdk-status></span>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" data-cmdk-items set:html={JSON.stringify(items)}></script>
+
+<script>
+  import { navigate } from "astro:transitions/client";
+
+  type Item = { t: string; h: string; g: string; k?: string; run?: () => void; hint?: string };
+
+  const ACTIONS: Item[] = [
+    { t: "Toggle light / dark theme", h: "", g: "actions", k: "theme dark light mode", hint: "theme", run: () => document.getElementById("theme-toggle")?.click() },
+    { t: "Back to top", h: "", g: "actions", k: "scroll top up", hint: "scroll", run: () => window.scrollTo({ top: 0, behavior: "smooth" }) },
+    { t: "Surprise me: open a random post", h: "", g: "actions", k: "random lucky", hint: "random", run: () => {
+      const posts = staticItems.filter(i => i.g === "posts");
+      if (posts.length) navigate(posts[Math.floor(Math.random() * posts.length)].h);
+    } },
+    { t: "Wake up, Neo…", h: "", g: "actions", k: "matrix rain easter egg hira", hint: "???", run: () => {
+      unlockMatrix();
+      if (location.pathname !== "/") navigate("/");
+    } },
+  ];
+
+  // Easter egg: unlock the portrait's hidden "rain" mode. The flag survives
+  // navigation so the portrait can pick it up when the home page mounts.
+  function unlockMatrix() {
+    sessionStorage.setItem("hira-matrix", "1");
+    window.dispatchEvent(new CustomEvent("hira:matrix"));
+  }
+
+  let staticItems: Item[] = [];
+  let results: Item[] = [];
+  let active = 0;
+  let lastFocus: Element | null = null;
+  let searchSeq = 0;
+  let pagefind: any = null;
+  let pagefindTried = false;
+
+  const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel);
+
+  function score(item: Item, q: string): number {
+    if (!q) return 1;
+    const hay = (item.t + " " + (item.k || "") + " " + item.g).toLowerCase();
+    if (hay.includes(q)) return 100 - hay.indexOf(q);
+    // loose subsequence match on the title
+    let i = 0;
+    for (const ch of item.t.toLowerCase()) if (ch === q[i]) i++;
+    return i === q.length ? 10 : 0;
+  }
+
+  async function loadPagefind() {
+    if (pagefindTried) return pagefind;
+    pagefindTried = true;
+    try {
+      const url = "/pagefind/pagefind.js";
+      pagefind = await import(/* @vite-ignore */ url);
+      await pagefind.init?.();
+    } catch {
+      pagefind = null; // dev server / not built yet
+    }
+    return pagefind;
+  }
+
+  function render() {
+    const list = $<HTMLUListElement>("[data-cmdk-list]")!;
+    list.innerHTML = "";
+    let group = "";
+    results.forEach((item, i) => {
+      if (item.g !== group) {
+        group = item.g;
+        const li = document.createElement("li");
+        li.className = "cmdk-group";
+        li.textContent = `// ${group}`;
+        li.setAttribute("role", "presentation");
+        list.appendChild(li);
+      }
+      const li = document.createElement("li");
+      li.className = "cmdk-item" + (i === active ? " active" : "");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", String(i === active));
+      li.dataset.index = String(i);
+      const title = document.createElement("span");
+      title.className = "cmdk-t";
+      title.textContent = item.t;
+      const hint = document.createElement("span");
+      hint.className = "cmdk-h";
+      hint.textContent = item.hint || item.h;
+      li.append(title, hint);
+      li.addEventListener("mousemove", () => { if (active !== i) { active = i; highlight(); } });
+      li.addEventListener("click", () => run(item));
+      list.appendChild(li);
+    });
+    if (!results.length) {
+      const li = document.createElement("li");
+      li.className = "cmdk-empty";
+      li.textContent = "command not found 🤷";
+      list.appendChild(li);
+    }
+  }
+
+  function highlight() {
+    document.querySelectorAll<HTMLElement>(".cmdk-item").forEach(el => {
+      const on = Number(el.dataset.index) === active;
+      el.classList.toggle("active", on);
+      el.setAttribute("aria-selected", String(on));
+      if (on) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  async function update(qRaw: string) {
+    const q = qRaw.trim().toLowerCase();
+    const seq = ++searchSeq;
+    const all = [...staticItems, ...ACTIONS];
+    results = all
+      .map(item => ({ item, s: score(item, q) }))
+      .filter(r => r.s > 0)
+      .sort((a, b) => (q ? b.s - a.s : 0))
+      .map(r => r.item);
+    if (!q) results = [...ACTIONS.slice(0, 2), ...staticItems.filter(i => i.g === "pages"), ...staticItems.filter(i => i.g === "posts").slice(0, 5)];
+    // keep groups together
+    const order = ["actions", "pages", "posts", "stories", "projects", "content"];
+    results.sort((a, b) => order.indexOf(a.g) - order.indexOf(b.g));
+    results = results.slice(0, 40);
+    active = 0;
+    render();
+
+    // Full-text search (only on the built site, where /pagefind exists)
+    const status = $<HTMLElement>("[data-cmdk-status]");
+    if (q.length >= 3) {
+      const pf = await loadPagefind();
+      if (!pf || seq !== searchSeq) { if (status) status.textContent = pf ? "" : "titles only"; return; }
+      const search = await pf.search(q);
+      const hits = await Promise.all(search.results.slice(0, 6).map((r: any) => r.data()));
+      if (seq !== searchSeq) return;
+      const seen = new Set(results.map(r => r.h.replace(/\/$/, "")));
+      const extra = hits
+        .filter((d: any) => !seen.has(d.url.replace(/\/$/, "")))
+        .map((d: any) => ({ t: d.meta?.title || d.url, h: d.url, g: "content", hint: "full text" }));
+      results = [...results, ...extra];
+      if (status) status.textContent = `${search.results.length} in content`;
+      render();
+    } else if (status) status.textContent = "";
+  }
+
+  function run(item: Item) {
+    close();
+    if (item.run) item.run();
+    else if (item.h) navigate(item.h);
+  }
+
+  function open() {
+    const root = $<HTMLElement>("[data-cmdk]");
+    const input = $<HTMLInputElement>("[data-cmdk-input]");
+    if (!root || !input) return;
+    lastFocus = document.activeElement;
+    root.hidden = false;
+    document.documentElement.classList.add("cmdk-open");
+    input.value = "";
+    update("");
+    requestAnimationFrame(() => input.focus());
+  }
+
+  function close() {
+    const root = $<HTMLElement>("[data-cmdk]");
+    if (!root || root.hidden) return;
+    root.hidden = true;
+    document.documentElement.classList.remove("cmdk-open");
+    (lastFocus as HTMLElement | null)?.focus?.();
+  }
+
+  const isTyping = (el: Element | null) =>
+    !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || (el as HTMLElement).isContentEditable);
+
+  let typed = "";
+
+  function onKey(e: KeyboardEvent) {
+    const root = $<HTMLElement>("[data-cmdk]");
+    const isOpen = root && !root.hidden;
+
+    // Typing "hira" anywhere (outside inputs) unlocks the easter egg
+    if (!isOpen && !isTyping(document.activeElement) && e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+      typed = (typed + e.key.toLowerCase()).slice(-4);
+      if (typed === "hira") { typed = ""; unlockMatrix(); }
+    }
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      isOpen ? close() : open();
+      return;
+    }
+    if (!isOpen && e.key === "/" && !isTyping(document.activeElement)) {
+      e.preventDefault();
+      open();
+      return;
+    }
+    if (!isOpen) return;
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(results.length - 1, active + 1); highlight(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(0, active - 1); highlight(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (results[active]) run(results[active]); }
+    else if (e.key === "Tab") { e.preventDefault(); } // keep focus in the dialog
+  }
+
+  function setup() {
+    const data = $<HTMLScriptElement>("[data-cmdk-items]");
+    staticItems = data ? JSON.parse(data.textContent || "[]") : [];
+    $<HTMLInputElement>("[data-cmdk-input]")?.addEventListener("input", e => update((e.target as HTMLInputElement).value));
+    document.querySelectorAll("[data-cmdk-close]").forEach(el => el.addEventListener("click", close));
+    document.querySelectorAll("[data-cmdk-open]").forEach(el => el.addEventListener("click", open));
+    if (!/Mac|iP(hone|ad)/.test(navigator.platform)) {
+      document.querySelectorAll(".cmdk-btn kbd").forEach(k => (k.textContent = "Ctrl K"));
+    }
+  }
+
+  document.addEventListener("keydown", onKey);
+  document.addEventListener("astro:page-load", setup);
+  document.addEventListener("astro:before-swap", close);
+</script>
+
+<style>
+  .cmdk[hidden] { display: none; }
+  .cmdk {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 14vh 1rem 1rem;
+  }
+  .cmdk-backdrop {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    backdrop-filter: blur(6px);
+    animation: cmdk-fade 0.15s ease;
+  }
+  .cmdk-panel {
+    position: relative;
+    width: min(640px, 100%);
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-hover);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--bg-2) 92%, transparent);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+    overflow: hidden;
+    animation: cmdk-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cmdk-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .cmdk-prompt { color: var(--accent); font-family: var(--font-mono); }
+  .cmdk-input-row input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: 0;
+    outline: none;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    caret-color: var(--accent);
+  }
+  .cmdk-input-row input::placeholder { color: var(--text-3); }
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-2);
+    border: 1px solid var(--border-hover);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 0.05rem 0.35rem;
+    background: var(--bg-3);
+  }
+
+  .cmdk-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+  :global(.cmdk-group) {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--comment);
+    padding: 0.7rem 0.75rem 0.3rem;
+  }
+  :global(.cmdk-item) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 0.9rem;
+  }
+  :global(.cmdk-item.active) { background: var(--accent-dim); color: var(--text); }
+  :global(.cmdk-item.active .cmdk-t)::before { content: '▸ '; color: var(--accent); }
+  :global(.cmdk-t) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.cmdk-h) {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :global(.cmdk-empty) {
+    padding: 1.5rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-3);
+  }
+
+  .cmdk-foot {
+    display: flex;
+    gap: 1rem;
+    padding: 0.6rem 1.1rem;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-3);
+  }
+  .cmdk-foot kbd { margin-right: 0.2rem; }
+  .cmdk-foot-r { margin-left: auto; }
+
+  :global(html.cmdk-open) { overflow: hidden; }
+
+  @keyframes cmdk-fade { from { opacity: 0; } }
+  @keyframes cmdk-pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+  @media (prefers-reduced-motion: reduce) {
+    .cmdk-backdrop, .cmdk-panel { animation: none; }
+  }
+</style>

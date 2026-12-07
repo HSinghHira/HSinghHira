@@ -24,12 +24,21 @@ const { homeJourney } = Astro.props;
 
       <div class="content-right">
         <div class="sticky-sidebar">
-          <div
-            class="reveal-delay-2 reveal"
-            style="margin-bottom:1rem; height: 280px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border);"
-          >
-            <HomeMap client:load />
-          </div>
+          <figure class="map-card reveal-delay-2 reveal">
+            <div class="map-bar">
+              <span class="map-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="map-title">route.map</span>
+              <span class="map-live"><span class="map-led"></span>live</span>
+            </div>
+            <div class="map-stage">
+              <HomeMap client:load />
+            </div>
+            <figcaption class="map-foot">
+              <span><b>IXC</b> 30.73°N 76.78°E</span>
+              <span class="map-arrow" aria-hidden="true">→</span>
+              <span><b>AKL</b> 36.85°S 174.76°E</span>
+            </figcaption>
+          </figure>
 
           <DevCard />
           <ChatCard />
@@ -45,7 +54,39 @@ const { homeJourney } = Astro.props;
     grid-template-columns: 1fr 0.8fr;
     gap: 5rem;
     align-items: start;
-    padding: 5rem 0;
+  }
+
+  /* Map in a window frame, matching the portrait */
+  .map-card {
+    margin: 0 0 1rem;
+    border: 1px solid var(--border-hover);
+    border-radius: 16px;
+    background: var(--bg-2);
+    overflow: hidden;
+  }
+  .map-bar, .map-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+  }
+  .map-bar { border-bottom: 1px solid var(--border); }
+  .map-foot { border-top: 1px solid var(--border); justify-content: space-between; }
+  .map-foot b { color: var(--text); font-weight: 500; margin-right: 0.3rem; }
+  .map-arrow { color: var(--accent); }
+  .map-dots { display: flex; gap: 5px; }
+  .map-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--bg-4); border: 1px solid var(--border-hover); }
+  .map-title { flex: 1; text-align: center; color: var(--text-2); }
+  .map-live { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); }
+  .map-led { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 2s ease-in-out infinite; }
+  .map-stage {
+    height: 270px;
+    position: relative;
+    /* soft atmosphere glow behind the globe */
+    background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 58%);
   }
 
   .left-divider {
@@ -70,7 +111,6 @@ const { homeJourney } = Astro.props;
   @media (max-width: 900px) {
     .about-journey-grid {
       grid-template-columns: 1fr;
-      padding: 3rem 0;
     }
     .sticky-sidebar {
       position: static;

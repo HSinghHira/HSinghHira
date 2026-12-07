@@ -12,7 +12,7 @@ tags:
   - Hexo JS
   - Image Optimize
 image: >-
-  https://raw.githubusercontent.com/HSinghHira/HSinghHira/astro-site/public/images/Hexo-JS-Advanced-Image-Optimizer-Plugin.png
+  /images/Hexo-JS-Advanced-Image-Optimizer-Plugin.png
 imageAlt: Hexo JS Advanced Image Optimizer Plugin
 technologies:
   - Hexo JS

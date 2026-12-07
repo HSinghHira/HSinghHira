@@ -1,0 +1,350 @@
+/* ============================================================
+   contact-style.css: styles for the Blogger contact form at
+   https://msg.hsinghhira.me/ (embedded as an iframe on
+   https://me.hsinghhira.me/contact/).
+
+   Loaded by contact/theme.xml. Tokens mirror src/styles/root.css
+   so the form matches the main site. The parent page tells the
+   iframe which theme to use via postMessage → <html data-theme>.
+   ============================================================ */
+
+/* ── TOKENS ─────────────────────────────────────────────── */
+:root,
+[data-theme="dark"] {
+  --bg        : transparent;          /* let the parent card show through */
+  --bg-2      : #0b0b0d;
+  --bg-3      : #121215;
+  --bg-4      : #1b1b20;
+  --border    : rgba(255, 255, 255, 0.07);
+  --border-hov: rgba(255, 255, 255, 0.14);
+  --text      : #ededf0;
+  --text-2    : #9898a3;
+  --text-3    : #55555f;
+  --comment   : #5a5a66;
+  --accent    : #c6f24e;
+  --accent-ink: #0a0c02;
+  --accent-dim: rgba(198, 242, 78, 0.10);
+  --green     : #4dbd74;
+  --green-dim : rgba(77, 189, 116, 0.10);
+  --blue      : #7aa7ff;
+  --red       : #f87171;
+  --red-dim   : rgba(248, 113, 113, 0.10);
+  --amber     : #fbbf24;
+  --gutter    : rgba(255, 255, 255, 0.025);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-2      : #efefea;
+  --bg-3      : #e6e6df;
+  --bg-4      : #d9d9d1;
+  --border    : rgba(0, 0, 0, 0.08);
+  --border-hov: rgba(0, 0, 0, 0.15);
+  --text      : #111113;
+  --text-2    : #5d5d66;
+  --text-3    : #9a9aa2;
+  --comment   : #a8a19a;
+  --accent    : #4d7a00;
+  --accent-ink: #f6ffe0;
+  --accent-dim: rgba(77, 122, 0, 0.10);
+  --green     : #2d7a4a;
+  --green-dim : rgba(45, 122, 74, 0.10);
+  --blue      : #3464b8;
+  --red       : #c43c3c;
+  --red-dim   : rgba(196, 60, 60, 0.08);
+  --amber     : #b7791f;
+  --gutter    : rgba(0, 0, 0, 0.025);
+  color-scheme: light;
+}
+
+/* ── BASE ───────────────────────────────────────────────── */
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background : var(--bg) !important;
+  color      : var(--text);
+  font-family: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  -webkit-font-smoothing: antialiased;
+}
+body { line-height: 1.6; }
+
+::selection { background: var(--accent-dim); color: var(--accent); }
+
+/* ── LAYOUT ─────────────────────────────────────────────── */
+#container {
+  width    : 100%;
+  max-width: none;
+  margin   : 0;
+  padding  : 0;
+}
+#main { width: 100%; position: static; left: auto; margin: 0; }
+#header { display: none; }
+#content, .section, .widget { margin: 0; }
+.widget h2.title { display: none; }   /* Blogger widget title */
+
+#contact-form { width: 100%; margin: 0; padding: 0; }
+
+/* ── EDITOR CARD ────────────────────────────────────────── */
+.dev-card {
+  width      : 100%;
+  min-height : 100vh;
+  display    : flex;
+  flex-direction: column;
+  font-size  : 0.8rem;
+  border     : 0;
+  border-radius: 0;
+}
+
+/* Fake tab bar above the code, drawn without extra markup */
+.dev-card::before {
+  content    : 'contact.ts';
+  display    : flex;
+  align-items: center;
+  height     : 38px;
+  padding    : 0 1rem 0 2.25rem;
+  font-size  : 0.7rem;
+  color      : var(--text-2);
+  border-bottom: 1px solid var(--border);
+  background :
+    radial-gradient(circle at 1rem 50%, var(--accent) 0 3.5px, transparent 4px),
+    var(--bg-2);
+}
+
+.dev-card-body { flex: 1; padding: 0.9rem 0 0.75rem; }
+
+/* ── CODE LINES WITH A LINE-NUMBER GUTTER ───────────────── */
+.code-lines {
+  display       : flex;
+  flex-direction: column;
+  padding       : 0 1.1rem 0 0;
+  counter-reset : ln;
+}
+form[name="contact-form"] { display: contents; }
+
+.cl {
+  position   : relative;
+  display    : flex;
+  align-items: baseline;
+  min-height : 1.75rem;
+  line-height: 1.75rem;
+  padding-left: 3.1rem;
+  white-space: pre;
+  counter-increment: ln;
+}
+.cl::before {
+  content    : counter(ln);
+  position   : absolute;
+  left       : 0;
+  top        : 0;
+  width      : 2.2rem;
+  height     : 100%;
+  padding-right: 0.6rem;
+  text-align : right;
+  font-size  : 0.68rem;
+  color      : var(--text-3);
+  background : var(--gutter);
+  border-right: 1px solid var(--border);
+}
+.cl.blank { min-height: 0.9rem; line-height: 0.9rem; counter-increment: none; }
+.cl.blank::before { content: ''; }
+
+/* sendMessage({ name, email, message }); — flex drops the spaces between tokens */
+.cl > .dc-key { margin-left: 0.6ch; }
+.cl > .dc-key + .dc-br:last-child { margin-left: 0.6ch; }
+
+/* Active line highlight while typing */
+.cl.focus { background: var(--accent-dim); }
+.cl.focus::before { color: var(--accent); }
+
+/* ── SYNTAX TOKENS ──────────────────────────────────────── */
+.dc-kw  { color: var(--blue); }
+.dc-fn  { color: var(--accent); }
+.dc-str { color: var(--green); }
+.dc-key { color: var(--text); }
+.dc-br  { color: var(--text-2); }
+.dc-cmt { color: var(--comment); }
+
+/* ── INPUTS STYLED AS STRING VALUES ─────────────────────── */
+.input-container {
+  display    : flex;
+  align-items: center;
+  width      : 100%;
+  white-space: pre;
+}
+#message-container { align-items: flex-start; padding-left: calc(3.1rem + 1.25rem); }
+.input-wrap { display: contents; }
+
+.contact-form-name,
+.contact-form-email,
+.contact-form-email-message {
+  flex       : 1;
+  min-width  : 0;
+  max-width  : 100%;
+  background : none !important;
+  border     : 0 !important;
+  outline    : none;
+  box-shadow : none !important;
+  padding    : 0;
+  font-family: inherit;
+  font-size  : 0.8rem;
+  line-height: 1.75rem;
+  color      : var(--green);
+  caret-color: var(--accent);
+}
+.contact-form-email-message { resize: none; overflow: hidden; width: 100%; }
+
+.contact-form-name::placeholder,
+.contact-form-email::placeholder,
+.contact-form-email-message::placeholder {
+  color     : var(--text-3);
+  font-style: italic;
+  opacity   : 1;
+}
+
+/* invalid / valid tint on the value itself */
+.input-container.invalid .contact-form-name,
+.input-container.invalid .contact-form-email,
+.input-container.invalid .contact-form-email-message { color: var(--red); }
+
+/* ── VALIDATION (rendered as code comments) ─────────────── */
+/* The markup ships each message with an inline style="display:none",
+   so the visible states need !important to show at all. */
+.validation-message {
+  display    : none;
+  padding-left: 3.1rem;
+  font-size  : 0.7rem;
+  line-height: 1.4rem;
+  white-space: normal;
+}
+.validation-message.error   { display: block !important; color: var(--red); }
+.validation-message.success { display: block !important; color: var(--green); }
+.validation-message.info    { display: block !important; color: var(--blue); }
+.validation-message.error::before   { content: '// ⚠ '; }
+.validation-message.success::before { content: '// ✓ '; }
+.validation-message.info::before    { content: '// ℹ '; }
+
+.char-counter {
+  flex-shrink : 0;
+  align-self  : flex-start;
+  padding-left: 0.75rem;
+  font-size   : 0.64rem;
+  line-height : 1.75rem;
+  color       : var(--text-3);
+  pointer-events: none;
+  transition  : color 0.2s;
+}
+.char-counter.warning { color: var(--amber); }
+.char-counter.danger  { color: var(--red); }
+
+.required { color: var(--red); font-weight: 700; }
+
+/* ── STATUS MESSAGES (Blogger sets display inline) ──────── */
+.contact-form-error-message,
+.contact-form-success-message,
+.contact-form-error-message-with-border {
+  font-family  : inherit !important;
+  font-size    : 0.72rem !important;
+  margin       : 0.25rem 1rem 0.5rem !important;
+  padding      : 0.55rem 0.9rem !important;
+  border-radius: 8px !important;
+  display      : none;
+}
+.contact-form-error-message,
+.contact-form-error-message-with-border {
+  background: var(--red-dim) !important;
+  border    : 1px solid color-mix(in srgb, var(--red) 30%, transparent) !important;
+  color     : var(--red) !important;
+}
+.contact-form-success-message {
+  background: var(--green-dim) !important;
+  border    : 1px solid color-mix(in srgb, var(--green) 30%, transparent) !important;
+  color     : var(--green) !important;
+}
+.contact-form-success-message::before { content: '// ✓  '; }
+.contact-form-error-message::before,
+.contact-form-error-message-with-border::before { content: '// ⚠  '; }
+
+/* ── BUTTON BAR (styled like an editor status bar) ──────── */
+.btn-row-bar {
+  display    : flex;
+  align-items: center;
+  gap        : 0.6rem;
+  padding    : 0.7rem 1rem;
+  border-top : 1px solid var(--border);
+  background : var(--bg-2);
+}
+.btn-row-bar::after {
+  content    : 'UTF-8 · TS';
+  margin-left: auto;
+  font-size  : 0.64rem;
+  color      : var(--text-3);
+}
+
+#contact-form input[type="submit"],
+#contact-form input[type="button"] {
+  font-family  : inherit;
+  font-size    : 0.75rem;
+  font-weight  : 500;
+  height       : auto;
+  padding      : 0.5rem 1rem;
+  border-radius: 9px;
+  border       : 1px solid transparent;
+  cursor       : pointer;
+  background-image: none !important;
+  box-shadow   : none;
+  transition   : transform 0.2s, filter 0.2s, background 0.2s, box-shadow 0.2s;
+}
+#contact-form input[type="submit"] {
+  background  : var(--accent);
+  color       : var(--accent-ink);
+  border-color: var(--accent);
+}
+#contact-form input[type="submit"]:hover:not(:disabled) {
+  filter    : brightness(1.08);
+  transform : translateY(-1px);
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+#contact-form input[type="submit"]:disabled {
+  opacity  : 0.35;
+  cursor   : not-allowed;
+  transform: none;
+  filter   : grayscale(0.4);
+}
+#contact-form input[type="button"] {
+  background  : transparent;
+  color       : var(--text-2);
+  border-color: var(--border-hov);
+}
+#contact-form input[type="button"]:hover {
+  background: var(--bg-3);
+  color     : var(--text);
+  transform : translateY(-1px);
+}
+#contact-form input:focus-visible {
+  outline       : 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── LINKS / MISC ───────────────────────────────────────── */
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+/* Hide Blogger chrome that can leak into the iframe */
+.navbar, #navbar, #navbar-iframe, .blog-feeds, .post-feeds, .Attribution { display: none !important; }
+
+/* ── RESPONSIVE ─────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .cl, .contact-form-name, .contact-form-email, .contact-form-email-message { font-size: 0.72rem; }
+  .cl { padding-left: 2.5rem; }
+  .cl::before { width: 1.8rem; }
+  #message-container { padding-left: calc(2.5rem + 0.75rem); }
+  .validation-message { padding-left: 2.5rem; }
+  .btn-row-bar::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

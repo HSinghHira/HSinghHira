@@ -201,7 +201,7 @@ a.link-base {
   color                 : var(--accent);
   text-decoration       : underline;
   text-underline-offset : 3px;
-  text-decoration-color : rgba(200, 169, 122, 0.3);
+  text-decoration-color : color-mix(in srgb, var(--accent) 30%, transparent);
   transition            : 0.2s;
 }
 .post-content a:not(.btn):hover,

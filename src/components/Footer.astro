@@ -1,12 +1,114 @@
 ---
 // src/components/Footer.astro
+const year = new Date().getFullYear();
 ---
-<footer style="display: flex; flex-direction: column; gap: 1.5rem; align-items: center; padding: 4rem 1rem;">
+<footer class="site-footer">
+  <div class="sf-inner">
+    <div class="sf-top">
+      <div class="sf-brand">
+        <a href="/" class="sf-logo"><span class="sf-tilde">~/</span>hira<span class="sf-caret">_</span></a>
+        <p>Creator, tech enthusiast and father. Building weird little things from Aotearoa New Zealand.</p>
+      </div>
 
-  <span class="footer-text">Made with <span class="heart">🧡</span> in Aotearoa — <a href="https://me.hsinghhira.me">Harman Singh Hira</a></span>
-  
-  <div class="footer-links">
-    <a href="/">Home</a>
-    <a href="/contact">Contact</a>
+      <nav class="sf-col" aria-label="Footer: site">
+        <span class="sf-head">// navigate</span>
+        <a href="/about">About me</a>
+        <a href="/portfolio">Portfolio</a>
+        <a href="/journey">Journey</a>
+        <a href="/contact">Contact</a>
+      </nav>
+
+      <nav class="sf-col" aria-label="Footer: writing">
+        <span class="sf-head">// read</span>
+        <a href="/posts">Blog</a>
+        <a href="/stories">Life Stories</a>
+        <a href="/rss.xml">RSS feed</a>
+        <a href="/sitemap-index.xml">Sitemap</a>
+      </nav>
+    </div>
+
+    <div class="sf-wordmark" aria-hidden="true">hira</div>
+
+    <div class="sf-bottom">
+      <span class="footer-text">Made with <span class="heart">🧡</span> in Aotearoa — <a href="https://me.hsinghhira.me">Harman Singh Hira</a></span>
+      <span class="sf-meta">© {year} · built with Astro</span>
+      <a href="#" class="sf-top-link" onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;">back to top ↑</a>
+    </div>
   </div>
 </footer>
+
+<style>
+  .site-footer {
+    display: block;
+    padding: clamp(3rem, 6vw, 5rem) clamp(1.25rem, 5vw, 4rem) 2rem;
+    border-top: 1px solid var(--border);
+    margin-top: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .sf-inner { max-width: 1100px; margin: 0 auto; }
+
+  .sf-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 2.5rem;
+  }
+  .sf-logo {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .sf-tilde { color: var(--text-3); }
+  .sf-caret { color: var(--accent); animation: caretBlink 1.1s steps(1) infinite; }
+  .sf-brand p { margin-top: 0.75rem; max-width: 340px; color: var(--text-2); font-size: 0.9rem; }
+
+  .sf-col { display: flex; flex-direction: column; gap: 0.55rem; }
+  .sf-head { font-family: var(--font-mono); font-size: 0.72rem; color: var(--comment); margin-bottom: 0.25rem; }
+  .sf-col a {
+    color: var(--text-2);
+    text-decoration: none;
+    font-size: 0.9rem;
+    width: fit-content;
+    transition: color 0.2s, transform 0.2s;
+  }
+  .sf-col a:hover { color: var(--accent); transform: translateX(3px); }
+
+  .sf-wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(6rem, 26vw, 20rem);
+    letter-spacing: -0.07em;
+    line-height: 0.8;
+    margin: clamp(2rem, 5vw, 3.5rem) 0 1.5rem -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--border-hover);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent 85%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    user-select: none;
+  }
+
+  .sf-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-top: 1.25rem;
+    border-top: 1px dashed var(--border-hover);
+  }
+  .sf-meta, .sf-top-link {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-3);
+    text-decoration: none;
+  }
+  .sf-top-link:hover { color: var(--accent); }
+
+  @media (max-width: 700px) {
+    .sf-top { grid-template-columns: 1fr 1fr; }
+    .sf-brand { grid-column: 1 / -1; }
+  }
+</style>

@@ -1,0 +1,106 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  posts: CollectionEntry<"blog">[];
+}
+const { posts } = Astro.props;
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<section class="home-writing" aria-labelledby="writing-title">
+  <div class="container">
+    <div class="home-head reveal">
+      <div>
+        <div class="code-comment">// blog/ — fresh off the keyboard</div>
+        <h2 id="writing-title" class="h2-display">Latest <span class="accent">writing</span></h2>
+      </div>
+      <a href="/posts" class="home-head-link">cat ./blog/* <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="term reveal-delay-1 reveal">
+      <div class="term-bar">
+        <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="term-cmd"><b>$</b> ls -lt ~/blog | head -{posts.length}</span>
+      </div>
+      <ol class="term-list">
+        {posts.map(post => (
+          <li>
+            <a href={`/posts/${post.id}`} class="term-row spotlight">
+              <time class="tr-date" datetime={post.data.pubDatetime.toISOString()}>{iso(post.data.pubDatetime)}</time>
+              <span class="tr-cat">{post.data.category || "tech"}</span>
+              <span class="tr-title" transition:name={`post-${post.id}`}>{post.data.title}</span>
+              <span class="tr-read">{post.data.readTime || ""}</span>
+              <span class="tr-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .term {
+    border: 1px solid var(--border-hover);
+    border-radius: 18px;
+    background: var(--code-bg);
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-2);
+  }
+  .term-cmd b { color: var(--accent); font-weight: 500; margin-right: 0.35rem; }
+  .term-dots { display: flex; gap: 6px; }
+  .term-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--bg-4); border: 1px solid var(--border-hover); }
+
+  .term-list { list-style: none; margin: 0; padding: 0.4rem; }
+  .term-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 6.5rem 5.5rem 1fr auto auto;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem 0.9rem;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--text);
+    transition: background 0.2s;
+  }
+  .term-row:hover { background: var(--bg-3); }
+  .tr-date, .tr-cat, .tr-read {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+  .tr-cat { color: var(--blue); text-transform: lowercase; }
+  .tr-title {
+    font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    transition: color 0.2s, transform 0.3s;
+  }
+  .term-row:hover .tr-title { color: var(--accent); transform: translateX(4px); }
+  .tr-arrow { color: var(--text-3); transition: 0.25s; }
+  .term-row:hover .tr-arrow { color: var(--accent); transform: translateX(4px); }
+
+  @media (max-width: 720px) {
+    .term-row {
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem 1rem;
+    }
+    .tr-date { grid-row: 1; }
+    .tr-cat { display: none; }
+    .tr-read { display: none; }
+    .tr-title { grid-column: 1 / -1; grid-row: 2; }
+    .tr-arrow { grid-row: 1; grid-column: 2; }
+  }
+</style>

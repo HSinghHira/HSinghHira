@@ -1,0 +1,469 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:version='2' class='v2' expr:dir='data:blog.languageDirection' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+
+<head>
+	<script>
+  if (window.self === window.top) {
+    window.location.replace(&#39;https://me.hsinghhira.me/contact/&#39;);
+  }
+</script>
+    
+
+    <!-- Viewport Meta Tag for Responsive Design -->
+    <meta content='width=device-width, initial-scale=1.0' name='viewport'/>
+
+    <!-- Charset -->
+    <meta content='text/html; charset=UTF-8' http-equiv='Content-Type'/>
+
+    
+
+    <!-- Fonts (same as the main site) -->
+    <link href='https://fonts.googleapis.com' rel='preconnect'/>
+    <link crossorigin='' href='https://fonts.gstatic.com' rel='preconnect'/>
+    <link href='https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;display=swap' rel='stylesheet'/>
+
+    <!-- All styling lives in the main site repo: public/embed/contact-style.css -->
+    <link href='https://me.hsinghhira.me/embed/contact-style.css' rel='stylesheet'/>
+
+    <!-- Blogger requires a b:skin block; styles are in contact-style.css above -->
+    <b:skin><![CDATA[
+/* see https://me.hsinghhira.me/embed/contact-style.css */
+    ]]></b:skin>
+
+    <!-- Match the parent site's theme. Default dark; the contact page
+         sends { type: 'hira-theme', theme: 'light' | 'dark' } via postMessage. -->
+    <script>
+    //<![CDATA[
+    (function () {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        var ALLOWED = /^https:\/\/me\.hsinghhira\.me$|^http:\/\/localhost(:\d+)?$/;
+        window.addEventListener('message', function (e) {
+            if (!ALLOWED.test(e.origin)) return;
+            var d = e.data;
+            if (d && d.type === 'hira-theme' && (d.theme === 'light' || d.theme === 'dark')) {
+                document.documentElement.setAttribute('data-theme', d.theme);
+            }
+        });
+        // Ask the parent for the current theme once we're ready
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: 'hira-theme-request' }, '*');
+        }
+    })();
+    //]]>
+    </script>
+</head>
+
+<body>
+    <div id='container'>
+
+        <b:section class='main' id='main' showaddelement='yes'>
+          <b:widget id='ContactForm1' locked='false' title='Contact Harman Singh Hira' type='ContactForm' version='1'>
+            <b:includable id='main'>
+                    <div id='contact-form'>
+
+                        <div class='dev-card'>
+
+<!-- code body -->
+                            <div class='dev-card-body'>
+
+<!-- code lines -->
+                                <div class='code-lines'>
+
+                                    <form name='contact-form' novalidate=''>
+
+                                        <!-- name field -->
+                                        <div class='cl input-container' id='name-container'>
+                                            <span class='dc-kw'>const </span><span class='dc-fn'>name</span><span class='dc-br'> = &quot;</span>
+                                            <div class='input-wrap'>
+                                                <input class='contact-form-name' id='ContactForm1_contact-form-name' maxlength='50' name='name' placeholder='what your bully calls you? 👀' required='' type='text' value=''/>
+                                            </div>
+                                            <span class='dc-br'>&quot;;</span>
+                                            <div class='char-counter' id='name-counter'>0/50</div>
+                                        </div>
+                                        <div class='validation-message' id='name-validation' style='display:none;'/>
+
+                                        <div class='cl blank'/>
+
+                                        <!-- email field -->
+                                        <div class='cl input-container' id='email-container'>
+                                            <span class='dc-kw'>const </span><span class='dc-fn'>email</span><span class='dc-br'> = &quot;</span>
+                                            <div class='input-wrap'>
+                                                <input class='contact-form-email' id='ContactForm1_contact-form-email' maxlength='100' name='email' placeholder='your email (won&apos;t spam... maybe 😏)' required='' type='text' value=''/>
+                                            </div>
+                                            <span class='dc-br'>&quot;;</span>
+                                            <div class='char-counter' id='email-counter'>0/100</div>
+                                        </div>
+                                        <div class='validation-message' id='email-validation' style='display:none;'/>
+
+                                        <div class='cl blank'/>
+
+                                        <!-- message field -->
+                                        <div class='cl'><span class='dc-kw'>const </span><span class='dc-fn'>message</span><span class='dc-br'> = `</span></div>
+                                        <div class='cl input-container' id='message-container'>
+                                            <div class='input-wrap'>
+                                                <textarea class='contact-form-email-message' cols='25' id='ContactForm1_contact-form-email-message' maxlength='1000' name='email-message' placeholder='speak your mind... 🕵️' required='required' rows='4'/>
+                                            </div>
+                                            <div class='char-counter' id='message-counter'>0/1000</div>
+                                        </div>
+                                        <div class='validation-message' id='message-validation' style='display:none;'/>
+                                        <div class='cl'><span class='dc-br'>`;</span></div>
+
+                                        <div class='cl blank'/>
+
+                                        <!-- sendMessage() call -->
+                                        <div class='cl'><span class='dc-fn'>sendMessage</span><span class='dc-br'>({</span> <span class='dc-key'>name</span><span class='dc-br'>,</span> <span class='dc-key'>email</span><span class='dc-br'>,</span> <span class='dc-key'>message</span> <span class='dc-br'>});</span></div>
+
+                                    </form>
+
+                                </div><!-- /code-lines -->
+                            </div><!-- /dev-card-body -->
+
+                            <!-- status messages -->
+                            <p class='contact-form-success-message' id='ContactForm1_contact-form-success-message'/>
+                            <p class='contact-form-error-message' id='ContactForm1_contact-form-error-message'/>
+                            <p class='contact-form-error-message-with-border'/>
+
+                            <!-- button bar -->
+                            <div class='btn-row-bar'>
+                                <input class='contact-form-button contact-form-button-submit' disabled='' id='ContactForm1_contact-form-submit' type='submit' value='send()'/>
+                                <input class='contact-form-button contact-form-button-clear' id='ContactForm1_contact-form-clear' onclick='clearContactForm()' type='button' value='reset()'/>
+                            </div>
+
+                        </div><!-- /dev-card -->
+
+                    </div>
+                </b:includable>
+          </b:widget>
+        </b:section>
+
+
+
+    </div>
+
+    <script>
+        //<![CDATA[
+
+        // ✨ CONFIGURABLE VALIDATION RULES
+        const validationRules = {
+            name: {
+                minLength: 2,
+                maxLength: 50,
+                capitalStart: true,
+                allowedPattern: /^[A-Z][a-zA-Z\s\u00C0-\u017F]*$/,
+                wittyErrors: {
+                    empty: 'Your name’s missing! Are you a ghost? 👻',
+                    short: 'C’mon, even a pet has a longer name 🐶',
+                    long: 'Whoa, royalty? That name is *too* majestic 👑',
+                    format: 'Only letters & spaces please! Save the symbols for your password 🔐',
+                    capital: 'Names begin with a capital letter. That’s just manners 🙃'
+                }
+            },
+            email: {
+                maxLength: 100,
+                spamPatterns: ['noreply', 'donotreply', 'no-reply'],
+                wittyErrors: {
+                    empty: 'Email please! We won’t bite... maybe 😼',
+                    format: 'Hmm... that doesn’t look like a real email 📮',
+                    long: 'Email too long! We aren’t sending to the moon 🌕',
+                    spam: 'We don’t do robot mail 🤖📭'
+                }
+            },
+            message: {
+                minLength: 10,
+                maxLength: 1000,
+                grammarWords: ['i', 'is', 'am'],
+                spamKeywords: ['make money fast', 'click here', 'free money', 'urgent', 'winner', 'congratulations you have won'],
+                wittyErrors: {
+                    empty: 'Hey, don’t be shy! Say something 💌',
+                    short: 'A little more detail, please 🤏',
+                    long: 'Too much tea ☕️ Spill less, say more!',
+                    spam: 'Nice try, scammy spammy. Not today 🚫',
+                    grammar: 'Add something human: "I", "am", "is"... anything! 🧠'
+                }
+            }
+        };
+
+        // 🎯 VALIDATION FUNCTIONS
+        function validateName(name) {
+            const trimmed = name.trim();
+            const rules = validationRules.name;
+
+            if (!trimmed) return { valid: false, message: rules.wittyErrors.empty };
+            if (trimmed.length < rules.minLength) return { valid: false, message: rules.wittyErrors.short };
+            if (trimmed.length > rules.maxLength) return { valid: false, message: rules.wittyErrors.long };
+            if (!rules.allowedPattern.test(trimmed)) return { valid: false, message: rules.wittyErrors.format };
+            if (rules.capitalStart && trimmed[0] !== trimmed[0].toUpperCase()) return { valid: false, message: rules.wittyErrors.capital };
+
+            return { valid: true, message: 'Looking sharp, superstar 🌟' };
+        }
+
+        function validateEmail(email) {
+            const trimmed = email.trim();
+            const rules = validationRules.email;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!trimmed) return { valid: false, message: rules.wittyErrors.empty };
+            if (!emailRegex.test(trimmed)) return { valid: false, message: rules.wittyErrors.format };
+            if (trimmed.length > rules.maxLength) return { valid: false, message: rules.wittyErrors.long };
+            if (rules.spamPatterns.some(p => trimmed.toLowerCase().includes(p))) return { valid: false, message: rules.wittyErrors.spam };
+
+            return { valid: true, message: 'Looks real enough! 🕵️‍♂️' };
+        }
+
+        function validateMessage(message) {
+            const trimmed = message.trim();
+            const rules = validationRules.message;
+
+            if (!trimmed) return { valid: false, message: rules.wittyErrors.empty };
+            if (trimmed.length < rules.minLength) return { valid: false, message: rules.wittyErrors.short };
+            if (trimmed.length > rules.maxLength) return { valid: false, message: rules.wittyErrors.long };
+            if (rules.spamKeywords.some(k => trimmed.toLowerCase().includes(k))) return { valid: false, message: rules.wittyErrors.spam };
+
+            const hasGrammar = rules.grammarWords.some(word => new RegExp(`\\b${word}\\b`, 'i').test(trimmed));
+            if (!hasGrammar) return { valid: false, message: rules.wittyErrors.grammar };
+
+            return { valid: true, message: 'Now that’s a message! 📨' };
+        }
+
+
+
+
+        function showValidation(containerId, validationId, result) {
+            const container = document.getElementById(containerId);
+            const validation = document.getElementById(validationId);
+
+            // Remove existing classes
+            container.classList.remove('valid', 'invalid');
+            validation.classList.remove('error', 'success', 'info');
+
+            if (result.valid) {
+                container.classList.add('valid');
+                validation.classList.add('success');
+            } else {
+                container.classList.add('invalid');
+                validation.classList.add('error');
+            }
+
+            validation.textContent = result.message;
+        }
+
+        function updateCharCounter(inputId, counterId, maxLength) {
+            const input = document.getElementById(inputId);
+            const counter = document.getElementById(counterId);
+            const currentLength = input.value.length;
+
+            counter.textContent = currentLength + '/' + maxLength;
+
+            // Update counter styling based on usage
+            counter.classList.remove('warning', 'danger');
+            if (currentLength > maxLength * 0.8) {
+                counter.classList.add('warning');
+            }
+            if (currentLength > maxLength * 0.95) {
+                counter.classList.add('danger');
+            }
+        }
+
+        function checkFormValidity() {
+            const nameField = document.getElementById('ContactForm1_contact-form-name');
+            const emailField = document.getElementById('ContactForm1_contact-form-email');
+            const messageField = document.getElementById('ContactForm1_contact-form-email-message');
+            const submitBtn = document.getElementById('ContactForm1_contact-form-submit');
+
+            const nameValid = validateName(nameField.value).valid;
+            const emailValid = validateEmail(emailField.value).valid;
+            const messageValid = validateMessage(messageField.value).valid;
+
+            submitBtn.disabled = !(nameValid && emailValid && messageValid);
+        }
+
+        // Event listeners for real-time validation
+        document.addEventListener('DOMContentLoaded', function () {
+            const nameField = document.getElementById('ContactForm1_contact-form-name');
+            const emailField = document.getElementById('ContactForm1_contact-form-email');
+            const messageField = document.getElementById('ContactForm1_contact-form-email-message');
+
+            // Name field validation
+            nameField.addEventListener('input', function () {
+                const result = validateName(this.value);
+                showValidation('name-container', 'name-validation', result);
+                updateCharCounter('ContactForm1_contact-form-name', 'name-counter', 50);
+                checkFormValidity();
+            });
+
+            nameField.addEventListener('focus', function () {
+                document.getElementById('name-container').classList.add('focus');
+            });
+
+            nameField.addEventListener('blur', function () {
+                document.getElementById('name-container').classList.remove('focus');
+            });
+
+            // Email field validation
+            emailField.addEventListener('input', function () {
+                const result = validateEmail(this.value);
+                showValidation('email-container', 'email-validation', result);
+                updateCharCounter('ContactForm1_contact-form-email', 'email-counter', 100);
+                checkFormValidity();
+            });
+
+            emailField.addEventListener('focus', function () {
+                document.getElementById('email-container').classList.add('focus');
+            });
+
+            emailField.addEventListener('blur', function () {
+                document.getElementById('email-container').classList.remove('focus');
+            });
+
+            // Message field validation
+            messageField.addEventListener('input', function () {
+                const result = validateMessage(this.value);
+                showValidation('message-container', 'message-validation', result);
+                updateCharCounter('ContactForm1_contact-form-email-message', 'message-counter', 1000);
+                checkFormValidity();
+            });
+
+            messageField.addEventListener('focus', function () {
+                document.getElementById('message-container').classList.add('focus');
+            });
+
+            messageField.addEventListener('blur', function () {
+                document.getElementById('message-container').classList.remove('focus');
+            });
+
+            // Form submission validation
+            document.querySelector('form[name="contact-form"]').addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                const nameResult = validateName(nameField.value);
+                const emailResult = validateEmail(emailField.value);
+                const messageResult = validateMessage(messageField.value);
+
+                showValidation('name-container', 'name-validation', nameResult);
+                showValidation('email-container', 'email-validation', emailResult);
+                showValidation('message-container', 'message-validation', messageResult);
+
+                if (nameResult.valid && emailResult.valid && messageResult.valid) {
+                    // Show success message
+                    const successMsg = document.getElementById('ContactForm1_contact-form-success-message');
+                    successMsg.textContent = 'Message sent successfully! 🚀 (Well, it would be if this wasn\'t just a demo 😅)';
+                    successMsg.style.display = 'block';
+
+                    // Hide error message if visible
+                    document.getElementById('ContactForm1_contact-form-error-message').style.display = 'none';
+                } else {
+                    // Show error message
+                    const errorMsg = document.getElementById('ContactForm1_contact-form-error-message');
+                    errorMsg.textContent = 'Please fix the errors above before submitting 🔧';
+                    errorMsg.style.display = 'block';
+
+                    // Hide success message if visible
+                    document.getElementById('ContactForm1_contact-form-success-message').style.display = 'none';
+                }
+            });
+        });
+
+        function clearContactForm() {
+            // Clear field values
+            document.getElementById('ContactForm1_contact-form-name').value = '';
+            document.getElementById('ContactForm1_contact-form-email').value = '';
+            document.getElementById('ContactForm1_contact-form-email-message').value = '';
+
+            // Reset validation states
+            const containers = ['name-container', 'email-container', 'message-container'];
+            const validations = ['name-validation', 'email-validation', 'message-validation'];
+
+            containers.forEach(containerId => {
+                const container = document.getElementById(containerId);
+                container.classList.remove('valid', 'invalid', 'focus');
+            });
+
+            validations.forEach(validationId => {
+                const validation = document.getElementById(validationId);
+                validation.classList.remove('error', 'success', 'info');
+                validation.textContent = '';
+            });
+
+            // Reset character counters
+            document.getElementById('name-counter').textContent = '0/50';
+            document.getElementById('email-counter').textContent = '0/100';
+            document.getElementById('message-counter').textContent = '0/1000';
+
+            // Reset counter styling
+            const counters = ['name-counter', 'email-counter', 'message-counter'];
+            counters.forEach(counterId => {
+                const counter = document.getElementById(counterId);
+                counter.classList.remove('warning', 'danger');
+            });
+
+            // Hide any error/success messages
+            const errorMsg = document.getElementById('ContactForm1_contact-form-error-message');
+            const successMsg = document.getElementById('ContactForm1_contact-form-success-message');
+            if (errorMsg) errorMsg.style.display = 'none';
+            if (successMsg) successMsg.style.display = 'none';
+
+            // Disable submit button
+            document.getElementById('ContactForm1_contact-form-submit').disabled = true;
+        }
+        // Callback for the 'msg' feed
+        function hira(response) {
+            const postContainer = document.getElementById('post-content');
+            const entries = response.feed.entry || [];
+            if (entries.length > 0) {
+                const post = entries[0];
+                const content = post.content.$t || post.summary.$t;
+                postContainer.innerHTML = content;
+            } else {
+                postContainer.textContent = 'No posts found.';
+            }
+        }
+
+        // Callback for the 'social' feed
+        function hira2(response) {
+            const socialContainer = document.getElementById('social-posts');
+            const entries = response.feed.entry || [];
+            if (entries.length > 0) {
+                // Reverse the entries array to show oldest first
+                entries.reverse().forEach(post => {
+                    let title = post.title.$t;
+                    const content = post.content.$t || post.summary.$t;
+
+                    // Check if the device is mobile (using window.innerWidth for simplicity)
+                    const isMobile = window.innerWidth <= 768;
+
+                    // If on mobile, remove text within parentheses
+                    if (isMobile) {
+                        title = title.replace(/\s*\([^)]*\)/g, '').trim();
+                    }
+
+                    // Create list item with link using content as href
+                    const listItem = document.createElement('li');
+                    const link = document.createElement('a');
+                    link.setAttribute('target', '_blank');
+                    link.setAttribute('rel', 'noopener');
+                    link.setAttribute('href', encodeURI(content));
+                    link.textContent = title;
+                    listItem.appendChild(link);
+                    socialContainer.appendChild(listItem);
+                });
+            } else {
+                socialContainer.textContent = 'No social posts found.';
+            }
+        }
+        // Load the 'msg' feed
+        const scriptMsg = document.createElement('script');
+        scriptMsg.src = 'https://msg.hsinghhira.me/feeds/posts/default/-/msg?max-results=1&alt=json-in-script&callback=hira';
+        document.body.appendChild(scriptMsg);
+
+        // Load the 'social' feed
+        const scriptSocial = document.createElement('script');
+        scriptSocial.src = 'https://msg.hsinghhira.me/feeds/posts/default/-/social?max-results=999&alt=json-in-script&callback=hira2';
+        document.body.appendChild(scriptSocial);
+
+        //]]>
+    </script>
+
+</body>
+
+</html>

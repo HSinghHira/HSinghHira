@@ -32,19 +32,11 @@ async function loadGoogleFonts(
 ): Promise<
   Array<{ name: string; data: ArrayBuffer; weight: number; style: string }>
 > {
+  // Same families as the site (see src/styles/root.css)
   const fontsConfig = [
-    {
-      name: "Syne",
-      font: "Syne",
-      weight: 800,
-      style: "normal",
-    },
-    {
-      name: "DM Sans",
-      font: "DM+Sans",
-      weight: 400,
-      style: "normal",
-    },
+    { name: "Geist", font: "Geist", weight: 700, style: "normal" },
+    { name: "Geist", font: "Geist", weight: 400, style: "normal" },
+    { name: "Geist Mono", font: "Geist+Mono", weight: 400, style: "normal" },
   ];
 
   const fonts = await Promise.all(

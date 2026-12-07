@@ -28,11 +28,12 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.7rem 1.4rem;
-  border-radius: 8px;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
+  padding: 0.7rem 1.3rem;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
   font-weight: 500;
+  letter-spacing: -0.01em;
   cursor: pointer;
   text-decoration: none;
   transition: 0.25s;
@@ -42,13 +43,14 @@
 /* Filled primary button */
 .btn-primary {
   background: var(--accent);
-  color: #1a1209;
+  color: var(--accent-ink);
   border-color: var(--accent);
 }
 
 .btn-primary:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
   transform: translateY(-1px);
+  box-shadow: 0 8px 30px -8px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 /* Ghost / outline button */
@@ -68,7 +70,7 @@
 .btn-accent-outline {
   background: var(--accent-dim);
   color: var(--accent);
-  border-color: rgba(200, 169, 122, 0.25);
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .btn-accent-outline:hover {
@@ -179,7 +181,7 @@
 .chip-text {
   background: var(--accent-dim);
   color: var(--accent);
-  border-color: rgba(200, 169, 122, 0.2);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .chip-muted {
@@ -366,7 +368,7 @@
 .check-box svg {
   width: 11px;
   height: 11px;
-  stroke: #1a1209;
+  stroke: var(--accent-ink);
   fill: none;
   stroke-width: 2.5;
   stroke-linecap: round;
@@ -443,7 +445,7 @@ input.toggle-input:checked~.toggle-track {
 
 input.toggle-input:checked~.toggle-track .toggle-thumb {
   left: 21px;
-  background: #1a1209;
+  background: var(--accent-ink);
 }
 
 
@@ -667,7 +669,7 @@ dl.ds-dl dd {
 .page-btn.active {
   background: var(--accent-dim);
   color: var(--accent);
-  border-color: rgba(200, 169, 122, 0.25);
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .page-btn svg {
@@ -733,7 +735,7 @@ dl.ds-dl dd {
 .tag-pill.active {
   background: var(--accent-dim);
   color: var(--accent);
-  border-color: rgba(200, 169, 122, 0.25);
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 

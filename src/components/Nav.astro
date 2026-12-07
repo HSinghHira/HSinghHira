@@ -12,8 +12,8 @@ const isContact = pathname.startsWith('/contact');
 const isAbout = pathname.startsWith('/about');
 ---
 
-<nav>
-  <a href="/" class="nav-logo">H<span>.</span></a>
+<nav class="site-nav" aria-label="Main">
+  <a href="/" class="nav-logo" aria-label="Home"><span class="nl-tilde">~/</span>hira<span class="nl-caret">_</span></a>
   <ul class="nav-links">
     <li><a href="/" class={isHome ? 'active' : ''}><Icon name="mdi:home-variant-outline" /> <span>Home</span></a></li>
     <li><a href="/about" class={isAbout ? 'active' : ''}><Icon name="mdi:account-outline" /> <span>About me</span></a></li>
@@ -24,6 +24,7 @@ const isAbout = pathname.startsWith('/about');
     <li><a href="/contact" class={`nav-cta ${isContact ? 'active' : ''}`}><Icon name="mdi:email-outline" /><span>Contact</span></a></li>
   </ul>
   <div class="nav-right">
+    <button class="cmdk-btn" type="button" data-cmdk-open aria-label="Search (Ctrl+K)" title="Search · ⌘K"><span class="cmdk-btn-label">search</span><kbd>⌘K</kbd></button>
     <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
       <Icon name="mdi:weather-night" class="icon-moon" />
       <Icon name="mdi:weather-sunny" class="icon-sun" />

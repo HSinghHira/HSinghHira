@@ -1,11 +1,12 @@
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { type CollectionEntry } from "astro:content";
-import OGTemplate from "./og-templates/Template";
+import OGTemplate, { OG_STATIC_TEXT } from "./og-templates/Template";
 import loadGoogleFonts from "./loadGoogleFont";
 
 export async function generateOgImage(title: string, description?: string, category?: string) {
-  const fonts = await loadGoogleFonts(title + (description || "") + (category || ""));
+  const text = title + (description || "") + (category || "") + (category || "").toUpperCase() + OG_STATIC_TEXT;
+  const fonts = await loadGoogleFonts(text);
   const svg = await satori(
     OGTemplate({ title, description, category }),
     {

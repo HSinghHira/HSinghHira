@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Map,
   MapArc,
@@ -9,6 +9,7 @@ import {
   MarkerContent,
   MarkerLabel,
   type MapArcDatum,
+  type MapRef,
 } from "@/components/ui/map";
 
 interface JourneyArc extends MapArcDatum {
@@ -31,13 +32,52 @@ interface SelectedArc {
   lngLat: { longitude: number; latitude: number };
 }
 
+// Follow the site's own theme toggle (<html data-theme>), not the OS setting
+function useSiteTheme(): "light" | "dark" {
+  const read = () =>
+    typeof document !== "undefined" &&
+    document.documentElement.getAttribute("data-theme") === "light"
+      ? "light"
+      : "dark";
+  const [theme, setTheme] = useState<"light" | "dark">(read);
+  useEffect(() => {
+    setTheme(read());
+    const mo = new MutationObserver(() => setTheme(read()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
+  return theme;
+}
+
 export function HomeMap() {
   const [selected, setSelected] = useState<SelectedArc | null>(null);
+  const theme = useSiteTheme();
+  const arcColor = theme === "light" ? "#4d7a00" : "#c6f24e";
+  const mapRef = useRef<MapRef>(null);
+
+  // Slowly sway the globe between India and New Zealand so both stay in view
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const map = mapRef.current;
+      if (!map || document.hidden) return;
+      const t = (now - t0) / 1000;
+      map.jumpTo({ center: [125 + Math.sin(t * 0.25) * 22, -2 + Math.sin(t * 0.18) * 5] });
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   return (
     <div className="relative w-full h-full">
-      <Map 
-        viewport={{ center: [125, 0], zoom: 1 }} 
+      <Map
+        theme={theme}
+        ref={mapRef}
+        projection={{ type: "globe" }}
+        viewport={{ center: [125, -2], zoom: 0.85 }}
         className="w-full h-full"
         interactive={false}
       >
@@ -45,14 +85,15 @@ export function HomeMap() {
           data={journeyData}
           curvature={0.5}
           paint={{
-            "line-color": "#c8a97a",
+            "line-color": arcColor,
             "line-width": 2,
-            "line-opacity": 0.6,
+            "line-opacity": 0.85,
+            "line-dasharray": [2, 1.5],
           }}
           hoverPaint={{
             "line-width": 4,
             "line-opacity": 1,
-            "line-color": "#c8a97a",
+            "line-color": arcColor,
           }}
           onHover={(event) =>
             setSelected(
@@ -81,7 +122,11 @@ export function HomeMap() {
         <MapMarker longitude={174.7633} latitude={-36.8485}>
           <MarkerContent>
             <div className="bg-accent shadow-[0_0_8px_var(--accent)] rounded-full size-2" />
-            <MarkerLabel position="top" className="font-mono text-[10px] text-accent/80 tracking-tighter">
+            {/* Auckland sits on the map's east edge, so its label goes to the left of the dot */}
+            <MarkerLabel
+              position="top"
+              className="top-1/2 right-full bottom-auto left-auto mr-2 mb-0 font-mono text-[10px] text-accent/80 tracking-tighter translate-x-0 -translate-y-1/2"
+            >
               Auckland
             </MarkerLabel>
           </MarkerContent>

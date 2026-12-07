@@ -1,0 +1,113 @@
+---
+// Table of contents rendered like `tree`, with the section currently
+// being read highlighted.
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const toc = Astro.props.headings.filter(h => h.depth === 2 || h.depth === 3);
+---
+
+{toc.length > 0 && (
+  <nav class="atoc" aria-label="Table of contents">
+    <details open>
+      <summary>
+        <span><b>$</b> tree ./sections</span>
+        <span class="atoc-count">{`${toc.length} ${toc.length === 1 ? "entry" : "entries"}`} <i aria-hidden="true">▾</i></span>
+      </summary>
+      <ol>
+        {toc.map((h, i) => {
+          const last = i === toc.length - 1;
+          return (
+            <li class={`d${h.depth}`}>
+              <span class="atoc-branch" aria-hidden="true">{h.depth === 3 ? "│  " : ""}{last ? "└─" : "├─"}</span>
+              <a href={`#${h.slug}`} data-toc-link={h.slug}>{h.text}</a>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
+  </nav>
+)}
+
+<script>
+  let io: IntersectionObserver | null = null;
+
+  function setupToc() {
+    io?.disconnect();
+    const links = document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]");
+    if (!links.length) return;
+    const byId = new Map<string, HTMLAnchorElement>();
+    links.forEach(a => byId.set(a.dataset.tocLink!, a));
+
+    io = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          links.forEach(a => a.classList.remove("active"));
+          byId.get(entry.target.id)?.classList.add("active");
+        });
+      },
+      { rootMargin: "-80px 0px -70% 0px" }
+    );
+    byId.forEach((_, id) => {
+      const h = document.getElementById(id);
+      if (h) io!.observe(h);
+    });
+  }
+
+  document.addEventListener("astro:page-load", setupToc);
+</script>
+
+<style>
+  .atoc {
+    margin-bottom: 3rem;
+    border: 1px solid var(--border-hover);
+    border-radius: 16px;
+    background: var(--code-bg);
+    font-family: var(--font-mono);
+    overflow: hidden;
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 1.1rem;
+    font-size: 0.78rem;
+    color: var(--text-2);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  /* cancel the global "fold" triangle from MediaEmbed.astro */
+  summary { width: auto; margin-bottom: 0; }
+  summary::before { display: none; content: none; }
+  .atoc-count i { font-style: normal; display: inline-block; margin-left: 0.35rem; transition: transform 0.2s; }
+  details:not([open]) .atoc-count i { transform: rotate(-90deg); }
+  summary b { color: var(--accent); font-weight: 500; margin-right: 0.3rem; }
+  details[open] summary { border-bottom: 1px solid var(--border); }
+  .atoc-count { color: var(--text-3); font-size: 0.7rem; }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0.75rem 1.1rem 1rem;
+    display: grid;
+    gap: 0.15rem;
+  }
+  li { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.82rem; line-height: 1.7; }
+  .atoc-branch { color: var(--text-3); white-space: pre; flex-shrink: 0; }
+  li a {
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color 0.2s;
+    font-family: var(--font-sans);
+  }
+  li.d3 a { font-size: 0.78rem; }
+  li a:hover { color: var(--text); }
+  li a.active { color: var(--accent); }
+  li a.active::before { content: '▸ '; }
+</style>

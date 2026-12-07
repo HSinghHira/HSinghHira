@@ -5,25 +5,66 @@ interface Props {
   title: string;
   subtitle?: string;
   reveal?: boolean;
+  /** Small key/value chips shown on the right of the path bar, e.g. { k: "items", v: 12 } */
+  stats?: { k: string; v: string | number }[];
 }
 
-const { comment, label, title, subtitle, reveal = true } = Astro.props;
+const { comment, label, title, subtitle, reveal = true, stats = [] } = Astro.props;
 ---
 
-<header class={`page-header ${reveal ? 'reveal' : ''}`}>
-  {comment && <div class="code-comment">{comment}</div>}
-  <h1 class="label">{label}</h1>
+<header class={`page-header ${reveal ? "reveal" : ""}`}>
+  <div class="ph-bar">
+    <div class="ph-id">
+      {comment && <div class="code-comment">{comment}</div>}
+      <h1 class="label">{label}</h1>
+    </div>
+    {stats.length > 0 && (
+      <dl class="ph-stats">
+        {stats.map(s => (
+          <div><dt>{s.k}</dt><dd>{s.v}</dd></div>
+        ))}
+      </dl>
+    )}
+  </div>
+
   <h2 class="page-title" set:html={title} />
   {subtitle && <p class="page-subtitle">{subtitle}</p>}
 </header>
 
 <style>
   .page-header {
-    margin-bottom: 3.5rem;
+    margin-bottom: 3rem;
+    position: relative;
   }
 
+  .ph-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px dashed var(--border-hover);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  .ph-bar .label { margin-bottom: 0; }
+
+  .ph-stats { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0; }
+  .ph-stats div {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--border-hover);
+    border-radius: 99px;
+    background: var(--bg-2);
+  }
+  .ph-stats dt { color: var(--text-3); }
+  .ph-stats dd { color: var(--text); margin: 0; font-variant-numeric: tabular-nums; }
+
   .label {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     font-size: 0.72rem;
     font-weight: 500;
     color: var(--accent);
@@ -44,31 +85,29 @@ const { comment, label, title, subtitle, reveal = true } = Astro.props;
   }
 
   .page-title {
-    font-family: var(--font-display, 'Syne', sans-serif);
-    font-size: clamp(2.2rem, 6vw, 4rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 0.95;
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 8vw, 6rem);
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 0.92;
     color: var(--text);
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
   }
 
   .page-subtitle {
-    font-size: 1.05rem;
+    font-size: clamp(1rem, 1.8vw, 1.2rem);
     color: var(--text-2);
-    font-weight: 300;
-    max-width: 720px;
+    max-width: 640px;
     line-height: 1.6;
   }
 
-  
   :global(.page-title .accent),
   :global(.page-title span) {
     color: var(--accent);
   }
 
   .code-comment {
-    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-family: var(--font-mono);
     font-size: 0.72rem;
     color: var(--comment);
     margin-bottom: 0.5rem;

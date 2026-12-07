@@ -28,8 +28,12 @@ const filters = categories.map(cat => ({
     <PageHeader 
       comment="// blog.txt — writing down what I learn"
       label="Blog"
-      title="Latest posts"
+      title="Latest <span>posts</span>"
       subtitle="If I can't explain it simply, I don't understand it well enough. This is my attempt at understanding."
+      stats={[
+        { k: "posts", v: sortedPosts.length },
+        { k: "updated", v: sortedPosts[0]?.data.pubDatetime ? new Date(sortedPosts[0].data.pubDatetime).toISOString().slice(0, 10) : "—" },
+      ]}
     />
 
     <FilterBar filters={filters} targetSelector=".post-card" />

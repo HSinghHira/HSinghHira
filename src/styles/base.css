@@ -35,8 +35,10 @@ body {
   background   : var(--bg);
   color        : var(--text);
   font-family  : var(--font-sans);
-  font-weight  : 300;
+  font-weight  : 400;
   line-height  : var(--lh-base);
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
   min-height   : 100vh;
   overflow-x   : hidden;
   /* Animate theme changes so the switch feels polished */
@@ -67,4 +69,43 @@ body {
 ::-webkit-scrollbar-thumb {
   background    : var(--bg-4);
   border-radius : 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+
+/* ── 2027 SURFACE: FILM GRAIN ───────────────────────────── */
+/* A barely-there noise layer over everything keeps the flat
+   blacks from looking like a plain screen.                */
+.grain {
+  position      : fixed;
+  inset         : -50%;
+  z-index       : 200;
+  pointer-events: none;
+  opacity       : 0.05;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation     : grain 1.2s steps(4) infinite;
+}
+[data-theme="light"] .grain { opacity: 0.08; mix-blend-mode: multiply; filter: invert(1); }
+
+@keyframes grain {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-3%, 2%); }
+  50%  { transform: translate(2%, -3%); }
+  75%  { transform: translate(-2%, -1%); }
+  100% { transform: translate(0, 0); }
+}
+
+
+/* ── FOCUS RING ─────────────────────────────────────────── */
+:focus-visible {
+  outline       : 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius : 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain { animation: none; }
 }

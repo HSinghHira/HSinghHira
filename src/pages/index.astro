@@ -2,21 +2,52 @@
 import Layout from "@/layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import HomeHero from "@/components/Home/Hero.astro";
+import Marquee from "@/components/Home/Marquee.astro";
+import HomeStats from "@/components/Home/HomeStats.astro";
+import SelectedWork from "@/components/Home/SelectedWork.astro";
 import AboutJourneyGrid from "@/components/Home/AboutJourneyGrid.astro";
+import LatestWriting from "@/components/Home/LatestWriting.astro";
+import HomeCTA from "@/components/Home/HomeCTA.astro";
 
 const journeyEntries = await getCollection("journey");
 const homeJourney = journeyEntries
   .sort((a, b) => (a.data.order || 0) - (b.data.order || 0))
   .slice(0, 4);
+
+// Same ordering as the portfolio page: featured first, then `order`
+const projects = (await getCollection("portfolio", ({ data }) => !data.draft)).sort((a, b) => {
+  if (a.data.featured !== b.data.featured) return a.data.featured ? -1 : 1;
+  return (a.data.order || 999) - (b.data.order || 999);
+});
+
+// Homepage showcase: most recently touched projects that have a local cover image
+const touched = (p: (typeof projects)[number]) =>
+  (p.data.modDatetime || p.data.pubDatetime || new Date(0)).valueOf();
+const showcase = [...projects]
+  .sort((a, b) => Number(!a.data.image?.trim().startsWith("/")) - Number(!b.data.image?.trim().startsWith("/")) || touched(b) - touched(a))
+  .slice(0, 3);
+
+const posts = (await getCollection("blog", ({ data }) => data.draft !== true)).sort(
+  (a, b) => b.data.pubDatetime.valueOf() - a.data.pubDatetime.valueOf()
+);
+const stories = await getCollection("stories");
 ---
 
 <Layout>
   <main id="main-content" data-layout="index">
     <HomeHero />
 
-    <hr class="divider" />
+    <Marquee />
+
+    <HomeStats projects={projects.length} posts={posts.length} stories={stories.length} />
+
+    <SelectedWork projects={showcase} />
 
     <AboutJourneyGrid homeJourney={homeJourney} />
+
+    <LatestWriting posts={posts.slice(0, 5)} />
+
+    <HomeCTA />
   </main>
 </Layout>
 

@@ -3,178 +3,69 @@ import Layout from "@/layouts/Layout.astro";
 import PageContainer from "@/components/PageContainer.astro";
 import { getCollection, render } from "astro:content";
 import SocialShare from "@/components/SocialShare.astro";
+import ArticleHeader from "@/components/Article/ArticleHeader.astro";
+import ArticleToc from "@/components/Article/ArticleToc.astro";
+import ReadingProgress from "@/components/Article/ReadingProgress.astro";
+import PrevNext from "@/components/Article/PrevNext.astro";
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog");
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post },
-  }));
+  // Newest first, drafts excluded from prev/next
+  const published = posts
+    .filter(p => p.data.draft !== true)
+    .sort((a, b) => b.data.pubDatetime.valueOf() - a.data.pubDatetime.valueOf());
+  return posts.map((post) => {
+    const i = published.findIndex(p => p.id === post.id);
+    const newer = i > 0 ? published[i - 1] : undefined;
+    const older = i >= 0 && i < published.length - 1 ? published[i + 1] : undefined;
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        prev: older && { title: older.data.title, href: `/posts/${older.id}` },
+        next: newer && { title: newer.data.title, href: `/posts/${newer.id}` },
+      },
+    };
+  });
 }
 
-const { post } = Astro.props;
+const { post, prev, next } = Astro.props;
 const { title, description, pubDatetime, modDatetime, readTime, category, tags } = post.data;
 const { Content, headings } = await render(post);
 const currentUrl = Astro.url.href;
 
-// Filter headings for TOC (H2 and H3)
-const toc = headings.filter(h => h.depth <= 3);
+const iso = (date: Date) => new Date(date).toISOString().slice(0, 10);
 
-const formatDate = (date: Date) => {
-  return new Date(date).toLocaleString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const meta = [
+  ...(pubDatetime ? [{ k: "published", v: iso(pubDatetime) }] : []),
+  ...(modDatetime ? [{ k: "updated", v: iso(modDatetime) }] : []),
+  ...(readTime ? [{ k: "read", v: readTime }] : []),
+];
 ---
 
 <Layout title={`${title} | Blog`} schemaType="post">
-  <PageContainer>
-    <a href="/posts" class="project-back">← Back to blog</a>
-    
-    <header class="post-header-wrap">
-      <div class="post-meta">
-        {category && <span class="post-category">{category}</span>}
-        {tags && (tags as string[]).map((tag: string) => (
-          <span class="post-tag">#{tag}</span>
-        ))}
-      </div>
-      
-      <h1 class="post-hero-title">{title}</h1>
+  <ReadingProgress />
+  <PageContainer maxWidth="820px">
+    <ArticleHeader
+      back={{ href: "/posts", label: "back to blog" }}
+      file={`posts/${post.id}.md`}
+      title={title}
+      description={description}
+      category={category}
+      tags={tags as string[]}
+      meta={meta}
+      transitionName={`post-${post.id}`}
+    />
 
-      {description && <p class="post-hero-description">{description}</p>}
-      
-      {(pubDatetime || modDatetime) && (
-        <div class="post-date-row">
-          {readTime && <span class="meta-item">Read Time: {readTime}</span>}
-          {pubDatetime && <span class="meta-item">Published: {formatDate(pubDatetime)}</span>}
-          {modDatetime && <span class="meta-item">Updated: {formatDate(modDatetime)}</span>}
-        </div>
-      )}
-    </header>
-    
-    {toc.length > 0 && (
-      <div class="post-toc reveal">
-        <h2 class="toc-title">
-          Table of Contents
-        </h2>
-        <ul>
-          {toc.map(heading => (
-            <li style={`padding-left: ${ (heading.depth - 2) * 1.5 }rem;`}>
-              <a href={`#${heading.slug}`}>{heading.text}</a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
+    <ArticleToc headings={headings} />
 
     <div class="post-content">
       <Content />
     </div>
 
+    <PrevNext prev={prev} next={next} />
+
     <SocialShare title={title} url={currentUrl} />
   </PageContainer>
 </Layout>
-
-<style>
-  .post-header-wrap {
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 2rem;
-  }
-
-  .post-meta {
-    margin-bottom: 1.5rem;
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .post-category {
-    background: var(--accent-dim);
-    color: var(--accent);
-    padding: 0.2rem 0.6rem;
-    border-radius: 100px;
-  }
-
-  .post-tag {
-    font-size: 0.75rem;
-    color: var(--text-3);
-    background: var(--bg-2);
-    padding: 0.1rem 0.5rem;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-  }
-
-  .post-date-row {
-    margin-top: 1.5rem;
-    display: flex;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .meta-item {
-    color: var(--text-3);
-    font-size: 0.85rem;
-    font-family: var(--font-mono);
-  }
-
-  .post-toc {
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.5rem;
-    margin-bottom: 3.5rem;
-  }
-
-  .toc-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 1.5rem;
-    color: var(--text-2);
-  }
-
-  .post-toc ul {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-  }
-
-  .post-toc a {
-    font-size: 0.9rem;
-    color: var(--text-2);
-    text-decoration: none;
-    transition: 0.2s;
-  }
-
-  .post-toc a:hover {
-    color: var(--accent);
-  }
-
-  .project-back {
-    display: inline-block;
-    margin-bottom: 2rem;
-    color: var(--text-3);
-    text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    transition: 0.2s;
-  }
-
-  .project-back:hover {
-    color: var(--accent);
-    transform: translateX(-4px);
-  }
-</style>
-
 

@@ -11,7 +11,7 @@ const uniqueId = Math.random().toString(36).substring(7);
 ---
 
 <div class="filter-bar-wrapper blog-filters-bar" id={`filter-bar-${uniqueId}`}>
-  <span class="blog-filters-label">filter:</span>
+  <span class="blog-filters-label"><b>$</b> grep --tag</span>
   <button class="tag-pill active" data-filter="all">All</button>
   {filters.map((filter) => (
     <button class="tag-pill" data-filter={filter.value}>{filter.label}</button>

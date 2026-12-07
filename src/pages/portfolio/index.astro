@@ -33,15 +33,17 @@ const filters = uniqueTags.sort().map(tag => ({
     <PageHeader 
       comment="// portfolio.js — things I actually shipped"
       label="Portfolio"
-      title="What I've built"
+      title="What I've <span>built</span>"
       subtitle="Projects born from curiosity, necessity, or just because it seemed fun at 2am."
+      stats={[{ k: "projects", v: sortedProjects.length }, { k: "tags", v: filters.length }]}
     />
     
     <FilterBar filters={filters} targetSelector=".project-card" />
     
     <div class="projects-grid">
-      {sortedProjects.map((project) => (
+      {sortedProjects.map((project, i) => (
         <ProjectCard 
+          index={i + 1}
           name={project.data.title}
           desc={project.data.description}
           tags={project.data.tags}
@@ -56,4 +58,4 @@ const filters = uniqueTags.sort().map(tag => ({
 
     <InfiniteScroll targetSelector=".project-card" pageSize={6} />
   </PageContainer>
-</Layout>
+</Layout>
