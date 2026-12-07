@@ -63,6 +63,8 @@
 *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
+  margin     : 0 !important;
+  padding    : 0 !important;
   background : var(--bg) !important;
   color      : var(--text);
   font-family: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -89,7 +91,6 @@ body { line-height: 1.6; }
 /* ── EDITOR CARD ────────────────────────────────────────── */
 .dev-card {
   width      : 100%;
-  min-height : 100vh;
   display    : flex;
   flex-direction: column;
   font-size  : 0.8rem;
@@ -331,6 +332,16 @@ form[name="contact-form"] { display: contents; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+/* Set by theme.xml once it reports its height to the parent page, which then
+   sizes the iframe to fit; from then on there is never an inner scrollbar. */
+html.auto-height, html.auto-height body {
+  height    : auto !important;
+  overflow  : hidden !important;
+  scrollbar-width: none;
+}
+html.auto-height::-webkit-scrollbar,
+html.auto-height body::-webkit-scrollbar { display: none; }
 
 /* Hide Blogger chrome that can leak into the iframe */
 .navbar, #navbar, #navbar-iframe, .blog-feeds, .post-feeds, .Attribution { display: none !important; }

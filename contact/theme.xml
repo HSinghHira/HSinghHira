@@ -45,10 +45,33 @@
                 document.documentElement.setAttribute('data-theme', d.theme);
             }
         });
+        if (window.parent === window) return;
+
         // Ask the parent for the current theme once we're ready
-        if (window.parent !== window) {
-            window.parent.postMessage({ type: 'hira-theme-request' }, '*');
+        window.parent.postMessage({ type: 'hira-theme-request' }, '*');
+        document.documentElement.classList.add('auto-height');
+
+        // Report the form's height so the parent can size the iframe to fit
+        // exactly (no inner scrollbar, no empty space).
+        var lastHeight = 0;
+        function reportHeight() {
+            var box = document.getElementById('container');
+            if (!box) return;
+            var h = Math.ceil(box.getBoundingClientRect().height);
+            if (h > 0 && h !== lastHeight) {
+                lastHeight = h;
+                window.parent.postMessage({ type: 'hira-height', height: h }, '*');
+            }
         }
+        function watchHeight() {
+            var box = document.getElementById('container');
+            if (window.ResizeObserver && box) new ResizeObserver(reportHeight).observe(box);
+            reportHeight();
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHeight);
+        else watchHeight();
+        window.addEventListener('load', reportHeight);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(reportHeight);
     })();
     //]]>
     </script>
@@ -345,13 +368,10 @@
                 showValidation('message-container', 'message-validation', messageResult);
 
                 if (nameResult.valid && emailResult.valid && messageResult.valid) {
-                    // Show success message
-                    const successMsg = document.getElementById('ContactForm1_contact-form-success-message');
-                    successMsg.textContent = 'Message sent successfully! 🚀 (Well, it would be if this wasn\'t just a demo 😅)';
-                    successMsg.style.display = 'block';
-
-                    // Hide error message if visible
+                    // Hand off to Blogger's own ContactForm handler, which is bound to
+                    // the submit button and shows its own success/error message.
                     document.getElementById('ContactForm1_contact-form-error-message').style.display = 'none';
+                    document.getElementById('ContactForm1_contact-form-submit').click();
                 } else {
                     // Show error message
                     const errorMsg = document.getElementById('ContactForm1_contact-form-error-message');
@@ -406,61 +426,6 @@
             // Disable submit button
             document.getElementById('ContactForm1_contact-form-submit').disabled = true;
         }
-        // Callback for the 'msg' feed
-        function hira(response) {
-            const postContainer = document.getElementById('post-content');
-            const entries = response.feed.entry || [];
-            if (entries.length > 0) {
-                const post = entries[0];
-                const content = post.content.$t || post.summary.$t;
-                postContainer.innerHTML = content;
-            } else {
-                postContainer.textContent = 'No posts found.';
-            }
-        }
-
-        // Callback for the 'social' feed
-        function hira2(response) {
-            const socialContainer = document.getElementById('social-posts');
-            const entries = response.feed.entry || [];
-            if (entries.length > 0) {
-                // Reverse the entries array to show oldest first
-                entries.reverse().forEach(post => {
-                    let title = post.title.$t;
-                    const content = post.content.$t || post.summary.$t;
-
-                    // Check if the device is mobile (using window.innerWidth for simplicity)
-                    const isMobile = window.innerWidth <= 768;
-
-                    // If on mobile, remove text within parentheses
-                    if (isMobile) {
-                        title = title.replace(/\s*\([^)]*\)/g, '').trim();
-                    }
-
-                    // Create list item with link using content as href
-                    const listItem = document.createElement('li');
-                    const link = document.createElement('a');
-                    link.setAttribute('target', '_blank');
-                    link.setAttribute('rel', 'noopener');
-                    link.setAttribute('href', encodeURI(content));
-                    link.textContent = title;
-                    listItem.appendChild(link);
-                    socialContainer.appendChild(listItem);
-                });
-            } else {
-                socialContainer.textContent = 'No social posts found.';
-            }
-        }
-        // Load the 'msg' feed
-        const scriptMsg = document.createElement('script');
-        scriptMsg.src = 'https://msg.hsinghhira.me/feeds/posts/default/-/msg?max-results=1&alt=json-in-script&callback=hira';
-        document.body.appendChild(scriptMsg);
-
-        // Load the 'social' feed
-        const scriptSocial = document.createElement('script');
-        scriptSocial.src = 'https://msg.hsinghhira.me/feeds/posts/default/-/social?max-results=999&alt=json-in-script&callback=hira2';
-        document.body.appendChild(scriptSocial);
-
         //]]>
     </script>
 
