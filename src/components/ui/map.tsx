@@ -27,9 +27,13 @@ const defaultStyles = {
 
 type Theme = "light" | "dark";
 
-// Check document class for theme (works with next-themes, etc.)
+// Check the document for a theme: this site's <html data-theme>, which defaults
+// to dark when unset, then a "dark"/"light" class (next-themes etc.)
 function getDocumentTheme(): Theme | null {
   if (typeof document === "undefined") return null;
+  const attr = document.documentElement.getAttribute("data-theme");
+  if (attr === "light" || attr === "dark") return attr;
+  if (document.getElementById("theme-toggle")) return "dark"; // site default
   if (document.documentElement.classList.contains("dark")) return "dark";
   if (document.documentElement.classList.contains("light")) return "light";
   return null;
@@ -60,7 +64,7 @@ function useResolvedTheme(themeProp?: "light" | "dark"): Theme {
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ["class", "data-theme"],
     });
 
     // Also watch for system preference changes
